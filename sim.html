@@ -13,6 +13,7 @@ h1{font-size:19px;margin:4px 0;color:var(--gold)}
 .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin:10px 0}
 .mut{color:var(--mut);font-size:13px}.warn{color:var(--amb);font-size:12px}
 .up{color:var(--grn)}.dn{color:var(--red)}.am{color:var(--amb)}
+#top .tt{font-size:26px;font-weight:700;margin:0}#top .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px;font-size:12.5px}#top .row span{background:#0b1220;border:1px solid var(--line);border-radius:8px;padding:2px 8px}.sir{margin-top:10px;border:2px solid var(--line);border-radius:12px;padding:8px 10px}.sir.r{border-color:#ff3b30;background:#1c0908;animation:sr 1.1s ease-in-out infinite}.sir.g{border-color:#2f9e6a;background:#08140d;animation:sg 1.6s ease-in-out infinite}@keyframes sr{50%{box-shadow:0 0 18px 2px rgba(255,59,48,.5)}}@keyframes sg{50%{box-shadow:0 0 16px 2px rgba(95,211,154,.45)}}.lamps{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}.lamps i{font-style:normal;font-size:12px;padding:1px 8px;border-radius:10px;border:1px solid var(--line);color:var(--mut)}.lamps i.r{background:#ff3b30;color:#fff;border-color:#ff3b30}.lamps i.g{background:#2f9e6a;color:#fff;border-color:#2f9e6a}.btns button.on{border-color:var(--gold);color:var(--gold)}
 canvas{width:100%;display:block;background:#0b1220;border-radius:10px;touch-action:none}
 .btns{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
 .btns button{background:#0b1220;color:var(--tx);border:1px solid var(--line);border-radius:10px;padding:6px 10px;font-family:inherit;font-size:13px}
@@ -30,9 +31,12 @@ a{color:var(--gold)}h3{font-size:15px;margin:6px 0;color:var(--gold)}hr{border:0
 <body>
 <div class="w">
 <h1>مانور ژیروسکوپ <span class="mut" style="font-size:12px">(پول و قیمت فرضی)</span></h1>
-<div class="mut"><a href="index.html">← صفحهٔ اصلی</a> · انگشتت را <b>هر جای نمودار</b> بگذار و بکش: قیمت از امروز تا همان نقطه صاف می‌رود و بعدش همان‌جا می‌ماند؛ بکشی جلوتر، ادامه پیدا می‌کند. زیر نمودار هم یک لغزندهٔ «قیمت» هست. برنامه همان قاعده‌های واقعی را اجرا می‌کند. (برای اسکرول صفحه، انگشت را بیرون از نمودار بکش.)</div>
+<div class="mut"><a href="index.html">← صفحهٔ اصلی</a> · نقطه‌های طلایی روی نمودار را با انگشت بگیر و بالا یا پایین ببر (هر نقطه = ۳۰ روز). «رسم آزاد» هم هست. زیر نمودار یک لغزندهٔ «قیمت» هم هست. برنامه همان قاعده‌های واقعی را اجرا می‌کند. (برای اسکرول صفحه، انگشت را بیرون از نمودار بکش.)</div>
 
+<div id="mini" style="position:sticky;top:0;z-index:20;background:#070b12ee;border:1px solid var(--line);border-radius:12px;padding:6px 12px;margin:8px 0;display:flex;justify-content:space-between;font-weight:700"></div>
+<div class="card" id="top"></div>
 <div class="card">
+  <div class="btns" style="margin:0 0 8px"><button id="mnode" class="on">گره‌ها (گرفتن و بالا/پایین بردن)</button><button id="mfree">رسم آزاد</button></div>
   <canvas id="cv" data-h="340" style="height:340px"></canvas>
   <div class="mut" id="hint" style="margin-top:4px"></div><div class="lg" style="font-size:12px;color:var(--mut)"><span style="color:#5fd39a">■ صعود</span> <span style="color:#c9b84a">■ صعود با اصلاح</span> <span style="color:#5aa9ff">■ تلاش برای برگشت</span> <span style="color:#ff5a4d">■ ریزشی</span> <span>(نوار رنگی زیر نمودار = روند ژیروسکوپ در هر روز)</span></div>
   <label class="mut" style="display:block;margin:6px 0"><input type="checkbox" id="seed" checked> در هر چهار ارز ۱ قسمت <b>نمایشی</b> از همین الان خریده شده (فرضی)</label>
@@ -88,6 +92,21 @@ function buildSeries(sym, oh, price, todayDay) {
 }
 // ============ موتور برنامه (همان قاعده‌های book.py) ============
 const FEE = 0.002, WD = 0.07, CAP = 1000, CORE = CAP / 3, BUCKET = CAP * 2 / 3 / 4, PART = BUCKET / 7, CHC = ['BTC', 'SUI'], COINS = ['BTC', 'ETH', 'BNB', 'SUI'];
+function stdRoll(r, n) { const o = new Float64Array(r.length).fill(NaN); for (let i = n; i < r.length; i++) { let m = 0; for (let j = i - n + 1; j <= i; j++) m += r[j]; m /= n; let v = 0; for (let j = i - n + 1; j <= i; j++) v += (r[j] - m) * (r[j] - m); o[i] = Math.sqrt(v / (n - 1)); } return o; }
+// آژیرها روی مسیر (همان قاعده‌های صفحهٔ اصلی: A شتاب، B خروج از روند، C افت ۷ روزه ۱۵٪ ؛ سبز = رشد ۷ روزه ۱۵٪). سوپاپ D به داده‌ی زنده نیاز دارد و در مانور نیست.
+let SIR = null;
+function sirenPath(c) {
+  const n = c.length, sm = smaArr(c, 150), rr = c.map((x, i) => (i ? Math.log(x / c[i - 1]) : NaN)), vs = stdRoll(rr, 30);
+  const A = new Uint8Array(n), B = new Uint8Array(n), C = new Uint8Array(n), G = new Uint8Array(n);
+  for (let i = 200; i < n; i++) {
+    if (isFinite(sm[i]) && c[i] / sm[i] - 1 > 1) { let lo = 0, tot = 0; for (let j = 200; j <= i; j++) if (isFinite(vs[j])) { tot++; if (vs[j] < vs[i]) lo++; } if (tot && lo / tot > 0.85) A[i] = 1; }
+    if (c[i] < sm[i]) for (let j = i - 3; j < i; j++) if (isFinite(sm[j]) && c[j] >= sm[j]) { B[i] = 1; break; }
+    if (c[i] / c[i - 7] - 1 <= -0.15) C[i] = 1;
+    if (c[i] / c[i - 7] - 1 >= 0.15) G[i] = 1;
+  }
+  const w = (F, i) => !!(F[i] || F[i - 1] || F[i - 2]);   // مثل صفحهٔ اصلی: تا ۳ روز روشن می‌ماند
+  return { A, B, C, G, w, red: (i) => w(A, i) || w(B, i) || w(C, i), grn: (i) => w(G, i) && !(w(A, i) || w(B, i) || w(C, i)) };
+}
 function newCoin() { return { T: { cash: 6 * PART, units: 0, parts: 0, lastBuy: -99, pend: null, cost: 0 }, H: { cash: PART, units: 0, L: null, U: null, active: false, pend: null, cost: 0 }, res: 0, D: { units: 0, cost: 0 } }; }
 function fill(pool, c, tr, coin, eng, i) {
   const p = pool.pend; if (!p) return;
@@ -139,7 +158,7 @@ function presets(name) {
 function recompute() {
   const ser = {};
   for (const k of COINS) { const h = GROW.S[k]; if (!h) continue; const base = h.c.slice(-HIST), last = base[base.length - 1]; ser[k] = base.concat(PATH.map((p) => last * p / P0)); }
-  SER = ser; I0 = HIST - 1; RES = runEngine(ser, I0, HIST + FUT, SEED, LOCK); render(); syncPx();
+  SER = ser; I0 = HIST - 1; SIR = sirenPath(ser.BTC); if (!NODEDRAG) syncNodes(); RES = runEngine(ser, I0, HIST + FUT, SEED, LOCK); render(); syncPx();
 }
 // ============ رسم ============
 const cv = document.getElementById('cv'), eq = document.getElementById('eq');
@@ -165,6 +184,8 @@ function drawMain() {
   if (s.L && s.ch !== 'off') { x.fillStyle = 'rgba(95,211,154,.14)'; x.fillRect(dayX(g, SEL - 15), priceY(g, s.U), dayX(g, SEL + 15) - dayX(g, SEL - 15), priceY(g, s.L) - priceY(g, s.U)); }
   const line = (a, col, w, dash, from) => { x.strokeStyle = col; x.lineWidth = w; x.setLineDash(dash || []); x.beginPath(); let st = false; for (let i = from; i < n; i++) { const v = a[i]; if (!isFinite(v) || v < YMIN * 0.5) continue; const X = dayX(g, i - I0), Y = priceY(g, Math.max(YMIN, Math.min(YMAX, v))); if (!st) { x.moveTo(X, Y); st = true; } else x.lineTo(X, Y); } x.stroke(); x.setLineDash([]); x.lineWidth = 1; };
   line(smaArr(c, 21), '#8ea0bb', 1, [2, 2], lo); line(smaArr(c, 150), '#5aa9ff', 1.6, null, lo);
+  // آژیر روی نمودار: نوار قرمز = آژیر افت، سبز = آژیر رشد
+  { const seg = pw / (VIEW_H + FUT) + 0.6; for (let i = Math.max(lo, 205); i < n; i++) { const r = SIR.red(i), gg = !r && SIR.grn(i); if (!r && !gg) continue; x.fillStyle = r ? 'rgba(255,59,48,.16)' : 'rgba(95,211,154,.16)'; x.fillRect(dayX(g, i - I0), g.T, seg, g.H - g.T - g.B); x.fillStyle = r ? '#ff3b30' : '#5fd39a'; x.fillRect(dayX(g, i - I0), g.T, seg, 4); } }
   // ناحیهٔ آینده
   x.fillStyle = 'rgba(232,196,106,.05)'; x.fillRect(dayX(g, 0), g.T, g.L + pw - dayX(g, 0), g.H - g.T - g.B);
   line(c, '#e6edf7', 1.8, null, lo);
@@ -173,6 +194,8 @@ function drawMain() {
   x.strokeStyle = '#ff9bd0'; x.setLineDash([3, 3]); x.beginPath(); x.moveTo(dayX(g, SEL), g.T); x.lineTo(dayX(g, SEL), g.H - g.B); x.stroke(); x.setLineDash([]);
   // نوار رژیم (روند ژیروسکوپ) زیر نمودار
   { const seg = pw / (VIEW_H + FUT) + 0.6, cl = { up: '#5fd39a', pullback: '#c9b84a', attempt: '#5aa9ff', down: '#ff5a4d' }; for (let i = lo; i < n; i++) { x.fillStyle = cl[regAt(i)]; x.fillRect(dayX(g, i - I0), g.H - g.B + 3, seg, 6); } }
+  // گره‌های دستی
+  if (MODE === 'node') NODE_D.forEach((d, j) => { const px = dayX(g, d), py = priceY(g, NV[j] || PATH[d - 1]); x.fillStyle = j === NODEI && NODEDRAG ? '#ffe9a3' : '#e8c46a'; x.strokeStyle = '#000'; x.lineWidth = 1.5; x.beginPath(); x.arc(px, py, 7, 0, 6.3); x.fill(); x.stroke(); });
   // معامله‌های BTC
   RES.tr.filter((t) => t.coin === 'BTC').forEach((t) => { const d = t.i - I0, px = dayX(g, d), py = priceY(g, Math.max(YMIN, Math.min(YMAX, c[t.i]))); x.fillStyle = t.side === 'buy' ? '#5fd39a' : '#ff5a4d'; x.beginPath(); if (t.side === 'buy') { x.moveTo(px, py - 2); x.lineTo(px - 4, py + 7); x.lineTo(px + 4, py + 7); } else { x.moveTo(px, py + 2); x.lineTo(px - 4, py - 7); x.lineTo(px + 4, py - 7); } x.fill(); });
   x.fillStyle = '#8ea0bb'; x.textBaseline = 'alphabetic'; x.textAlign = 'left'; x.fillText('امروز →', dayX(g, 0) + 3, g.H - 4); x.textAlign = 'right'; x.fillText('+' + FUT + 'd', g.L + pw, g.H - 4); x.textAlign = 'left';
@@ -227,19 +250,34 @@ function render() {
   }
   h += '<div class="bar"><div style="width:' + (eP * 100) + '%;background:var(--amb)"></div><div style="width:' + (fP * 100) + '%;background:#2b3b57"></div></div><div><b class="am">درگیر (به شکل ارز): ' + usd(S.eng) + ' (' + fa((eP * 100).toFixed(0)) + '٪)</b> · <b>نقد: ' + usd(S.free) + ' (' + fa((fP * 100).toFixed(0)) + '٪)</b></div>';
   h += '<div class="mut" style="font-size:12px">ر = قسمت روند (ر۱ تا ر۴ پایه، ر۵ و ر۶ «قوی»: فقط وقتی قیمت ≥۱۰٪ بالای خط ۱۵۰ است)، ک = قسمت کانال، ذ = ذخیرهٔ نقد. خانهٔ نارنجی یعنی آن قسمت الان ارز در دست دارد.</div>';
+  { const i = I0 + SEL, W = SIR.w, a = W(SIR.A, i), b = W(SIR.B, i), cc = W(SIR.C, i), gg = W(SIR.G, i), red = a || b || cc, grn = !red && gg;
+    const lamp = (on, t, cls) => '<i class="' + (on ? cls : '') + '">' + t + '</i>';
+    let f = '<div class="mut">کل پول در برنامه — ' + (SEL === 0 ? 'امروز' : fa(SEL) + ' روز بعد') + '</div><div class="tt ' + (tot >= CAP ? 'up' : 'dn') + '">' + usd(tot) + '</div><div class="mut">' + (tot >= CAP ? 'سود ' : 'زیان ') + usd(Math.abs(tot - CAP)) + ' (' + pc(tot / CAP - 1, 1) + ') نسبت به ۱۰۰۰ دلار شروع (فرضی)</div>';
+    f += '<div class="row"><span>آزاد (نقد، با هسته): <b>' + usd(S.free) + '</b></span><span>درگیر (به شکل ارز): <b class="am">' + usd(S.eng) + '</b></span><span>هسته (USDT): ' + usd(CORE) + '</span></div><div class="row">';
+    for (const k of COINS) f += '<span>' + k + ' <b>' + usd(S.cs[k].u * S.cs[k].price) + '</b></span>'; f += '</div>';
+    f += '<div class="sir ' + (red ? 'r' : grn ? 'g' : '') + '"><b class="' + (red ? 'dn' : grn ? 'up' : 'mut') + '">' + (red ? 'آژیر قرمز · افت' : grn ? 'آژیر سبز · رشد' : 'آرامش · آژیر خاموش') + '</b><div class="lamps">' + lamp(a, 'A شتاب', 'r') + lamp(b, 'B خروج از روند', 'r') + lamp(cc, 'C افت ۷ روزه', 'r') + lamp(gg && !red, 'رشد ۷ روزه', 'g') + '</div><div class="mut" style="font-size:12px;margin-top:4px">روی نمودار: نوار قرمز = روزهای آژیر افت، سبز = آژیر رشد. سوپاپ (D) به داده‌ی زنده نیاز دارد و در مانور نیست. هشدار است، پیش‌بینی نیست.</div></div>';
+    document.getElementById('top').innerHTML = f;
+    document.getElementById('mini').innerHTML = '<span class="' + (tot >= CAP ? 'up' : 'dn') + '">کل: ' + usd(tot) + ' (' + pc(tot / CAP - 1, 1) + ')</span><span class="' + (red ? 'dn' : grn ? 'up' : 'mut') + '">' + (red ? '🔴 آژیر افت' : grn ? '🟢 آژیر رشد' : 'آرامش') + '</span>'; }
   document.getElementById('out').innerHTML = h;
   const T = RES.tr.filter((t) => t.i - I0 <= SEL).slice(-8).reverse();
   document.getElementById('tr').innerHTML = T.length ? T.map((t) => '<tr><td>' + t.coin + '</td><td>' + (t.side === 'buy' ? 'خرید' : 'فروش') + ' ' + (t.eng === 'trend' ? '(روند)' : '(کانال)') + '</td><td>' + t.why + '</td><td class="n">روز ' + fa(t.i - I0) + ' · ' + nf(t.price) + '</td></tr>').join('') : '<tr><td class="mut">هنوز معامله‌ای نشده.</td></tr>';
   drawMain(); drawEq();
 }
 // ============ کشیدن با انگشت ============
-let drawing = false, lastD = null;
+let drawing = false, lastD = null, MODE = 'node', NODEDRAG = false, NODEI = 0;
+const NODE_D = [30, 60, 90, 120, 150, 180, 210, 240, 270, 300, 330, 360]; let NV = [];
+function syncNodes() { NV = NODE_D.map((d) => PATH[d - 1]); }
+function applyNodes() { let pd = 0, pv = P0; NODE_D.forEach((d, j) => { for (let k = pd + 1; k <= d; k++) PATH[k - 1] = pv + (NV[j] - pv) * (k - pd) / (d - pd); pd = d; pv = NV[j]; }); for (let k = pd + 1; k <= FUT; k++) PATH[k - 1] = pv; }
+function nodeDown(e, x, y, g) { let b = 0, bd = 1e9; NODE_D.forEach((d, j) => { const dd = Math.abs(dayX(g, d) - x); if (dd < bd) { bd = dd; b = j; } }); NODEI = b; NODEDRAG = true; drawing = true; cv.setPointerCapture(e.pointerId); nodeMove(y, g); }
+function nodeMove(y, g) { NV[NODEI] = Math.max(YMIN, Math.min(YMAX, yPrice(g, y))); applyNodes(); SEL = NODE_D[NODEI]; document.getElementById('day').value = SEL; recompute(); }
+document.getElementById('mnode').onclick = () => { MODE = 'node'; document.getElementById('mnode').classList.add('on'); document.getElementById('mfree').classList.remove('on'); recompute(); };
+document.getElementById('mfree').onclick = () => { MODE = 'free'; document.getElementById('mfree').classList.add('on'); document.getElementById('mnode').classList.remove('on'); recompute(); };
 function setAt(d, p) { d = Math.max(1, Math.min(FUT, Math.round(d))); p = Math.max(YMIN, Math.min(YMAX, p)); if (lastD != null && Math.abs(d - lastD.d) > 1) { const a = lastD.d, pa = lastD.p, st = d > a ? 1 : -1; for (let k = a + st; k !== d; k += st) PATH[k - 1] = pa + (p - pa) * (k - a) / (d - a); } PATH[d - 1] = p; lastD = { d, p }; }
 function holdTail() { if (!lastD) return; for (let k = lastD.d + 1; k <= FUT; k++) PATH[k - 1] = lastD.p; }   // بعد از آخرین نقطهٔ کشیده‌شده، قیمت همان‌جا می‌ماند
 function evXY(e) { const r = cv.getBoundingClientRect(), g = geom(cv); return { x: (e.clientX - r.left) * g.W / r.width, y: (e.clientY - r.top) * g.H / r.height, g }; }
-cv.addEventListener('pointerdown', (e) => { const { x, y, g } = evXY(e); const d = Math.max(1, xDay(g, x)); drawing = true; lastD = { d: 0, p: P0 }; cv.setPointerCapture(e.pointerId); setAt(d, yPrice(g, y)); holdTail(); document.getElementById('day').value = SEL = Math.max(0, Math.min(FUT, Math.round(d))); recompute(); });
-cv.addEventListener('pointermove', (e) => { if (!drawing) return; const { x, y, g } = evXY(e); const d = Math.max(1, xDay(g, x)); setAt(d, yPrice(g, y)); holdTail(); document.getElementById('day').value = SEL = Math.max(0, Math.min(FUT, Math.round(d))); recompute(); });
-const endDraw = () => { drawing = false; lastD = null; }; cv.addEventListener('pointerup', endDraw); cv.addEventListener('pointercancel', endDraw);
+cv.addEventListener('pointerdown', (e) => { const { x, y, g } = evXY(e); if (MODE === 'node') { nodeDown(e, x, y, g); return; } const d = Math.max(1, xDay(g, x)); drawing = true; lastD = { d: 0, p: P0 }; cv.setPointerCapture(e.pointerId); setAt(d, yPrice(g, y)); holdTail(); document.getElementById('day').value = SEL = Math.max(0, Math.min(FUT, Math.round(d))); recompute(); });
+cv.addEventListener('pointermove', (e) => { if (!drawing) return; const { x, y, g } = evXY(e); if (MODE === 'node') { nodeMove(y, g); return; } const d = Math.max(1, xDay(g, x)); setAt(d, yPrice(g, y)); holdTail(); document.getElementById('day').value = SEL = Math.max(0, Math.min(FUT, Math.round(d))); recompute(); });
+const endDraw = () => { drawing = false; lastD = null; if (NODEDRAG) { NODEDRAG = false; recompute(); } }; cv.addEventListener('pointerup', endDraw); cv.addEventListener('pointercancel', endDraw);
 document.getElementById('seed').onchange = (e) => { SEED = e.target.checked; recompute(); };
 document.getElementById('lock').onchange = (e) => { LOCK = e.target.checked; recompute(); };
 document.getElementById('day').addEventListener('input', (e) => { SEL = +e.target.value; render(); syncPx(); });
