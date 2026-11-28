@@ -57,8 +57,8 @@ details.sec>summary::after{content:'＋';color:var(--mut)}details.sec[open]>summ
 <div class="card" style="text-align:center"><a href="sim.html" style="font-size:16px;font-weight:700">مانور: قیمت را خودت بکش ←</a></div></details>
 <div class="mut" style="margin:18px 0">برنامه فقط هشدار می‌دهد؛ اهرم و شورت ندارد. همهٔ عددها از داده‌ی واقعی خوانده می‌شوند. <a href="full.html">صفحهٔ کامل قبلی (رادار، دفتر، همه‌ی کارت‌ها)</a></div>
 </div>
-<script src="scene.js?v=33"></script>
-<script src="siren.js?v=33"></script>
+<script src="scene.js?v=34"></script>
+<script src="siren.js?v=34"></script>
 <script>
 'use strict';
 const q = '?t=' + Math.floor(Date.now() / 600000);
@@ -134,7 +134,8 @@ function sirenAll(S0, oh1) {
   return { on: why.length > 0, why, extra, up, stale };
 }
 // ---- آژیر سبز (رشد): بی‌صدا، بدون اعلان ----
-function hsUpdate() { const t = document.getElementById('hs'); if (t) t.textContent = window.__red ? 'آژیر قرمز · افت' : window.__up ? 'آژیر سبز · رشد' : 'آرامش'; }
+let PREV = '';
+function hsUpdate() { const st = window.__red ? 'r' : window.__up ? 'g' : 'c'; document.title = (st === 'r' ? '🔴 افت · ' : st === 'g' ? '🟢 رشد · ' : '') + 'ژیروسکوپ'; if (st !== PREV) { if (st !== 'c' && PREV !== '' && navigator.vibrate) { try { navigator.vibrate(st === 'r' ? [300, 150, 300, 150, 300] : [200]); } catch (e) { } } PREV = st; } const t = document.getElementById('hs'); if (t) t.textContent = window.__red ? 'آژیر قرمز · افت' : window.__up ? 'آژیر سبز · رشد' : 'آرامش'; }
 if (window.Scene) { const sa = Scene.setAlert; Scene.setAlert = (on) => { window.__red = on; sa(on); hsUpdate(); }; }
 function showStale(h) {
   let el = document.getElementById('stale');
@@ -291,10 +292,9 @@ function render5() {
   el.querySelectorAll('.tabs button').forEach((b) => b.onclick = () => { curCoin = b.dataset.k; render5(); });
   drawChart(document.getElementById('cv'), S, fib, row, C5.B && C5.B.trades);
 }
-(async function () {
+async function loadAll() {
   try {
-    setInterval(async () => { try { const L = await livePrices(), e = document.getElementById('px'); if (L && L.BTC) { LIVEBTC = L.BTC; if (LASTS && window.Siren) { const r = sirenAll(LASTS, LASTH1); Siren.update(r); showRise(r.up); showStale(r.stale); } } if (L && L.BTC && e) { e.textContent = nf(L.BTC); document.getElementById('stamp').innerHTML = 'قیمت: ' + L.src + ' · ' + fa(new Date().toTimeString().slice(0, 5)); } } catch (x) { } }, 30000);
-    const [oh, price, rg, h1, chj] = await Promise.all([getJSON('./ohlcv.json' + q), getJSON('./price.json' + q), getJSON('./regime.json' + q).catch(() => ({})), getJSON('./ohlcv1h.json' + q).catch(() => null), getJSON('./book.json' + q).catch(() => null)]);
+    const [oh, price, rg, h1, chj] = await Promise.all([getJSON('./ohlcv.json' + Q()), getJSON('./price.json' + Q()), getJSON('./regime.json' + Q()).catch(() => ({})), getJSON('./ohlcv1h.json' + Q()).catch(() => null), getJSON('./book.json' + Q()).catch(() => null)]);
     const S = buildSeries('BTC', oh, price, Math.floor(oh.fetched / 86400));
     let p = S.c[S.c.length - 1], pt = 'آخرین بستهٔ روزانه';
     if (h1) { const sy = (h1.data || []).find((x) => String(x.symbol).startsWith('BTCUSDT')), now = Math.floor(Date.now() / 1000), H = sy ? sy.history.filter((x) => x.t + 3600 <= now) : []; if (H.length) { p = H[H.length - 1].c; pt = 'آخرین ساعت'; } }
@@ -305,9 +305,21 @@ function render5() {
     { const td = Math.floor(oh.fetched / 86400), all = {}; for (const k of ['BTC', 'ETH', 'BNB', 'SUI']) { try { const s = buildSeries(k, oh, price, td); if (s && s.c.length > 200) all[k] = s; } catch (e) { } } C5 = { S: all, B: chj }; render5(); renderGrid(); card6(); window.addEventListener('resize', render5); }
     const upd = (h) => { LASTH1 = h; LASTS = S; const r = sirenAll(S, h); window.Siren && Siren.update(r); showRise(r.up); showStale(r.stale); };
     upd(h1);
-    setInterval(async () => { try { const h = await getJSON('./ohlcv1h.json?t=' + Date.now()); upd(h); } catch (e) { } }, 900000);
   } catch (e) { document.getElementById('stamp').innerHTML = '<span class="warn">خطا در خواندن داده: ' + e.message + '</span>'; }
-})();
+}
+const liveTick = async () => { try { const L = await livePrices(), e = document.getElementById('px'); if (L && L.BTC) { LIVEBTC = L.BTC; if (LASTS && window.Siren) { const r = sirenAll(LASTS, LASTH1); Siren.update(r); showRise(r.up); showStale(r.stale); } } if (L && L.BTC && e) { e.textContent = nf(L.BTC); document.getElementById('stamp').innerHTML = 'قیمت: ' + L.src + ' · ' + fa(new Date().toTimeString().slice(0, 5)); } } catch (x) { } };
+const Q = () => '?t=' + Date.now();
+let LASTLOAD = Date.now();
+loadAll(); setInterval(liveTick, 30000); setInterval(() => { LASTLOAD = Date.now(); loadAll(); }, 300000);
+// بیدار ماندن: وقتی صفحه دوباره دیده شد، بی‌درنگ همه‌چیز تازه شود (مرورگر در پس‌زمینه تایمرها را کند می‌کند)
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { liveTick(); if (Date.now() - LASTLOAD > 60000) { LASTLOAD = Date.now(); loadAll(); } wl(); } });
+window.addEventListener('online', () => { liveTick(); loadAll(); });
+// صفحهٔ گوشی خاموش نشود (فقط وقتی صفحه باز است)
+let WLK = null, WANT = true;
+async function wl() { try { if (WANT && 'wakeLock' in navigator && !document.hidden && !WLK) { WLK = await navigator.wakeLock.request('screen'); WLK.addEventListener('release', () => { WLK = null; }); } } catch (e) { WLK = null; } paintWl(); }
+function paintWl() { const b = document.getElementById('wlb'); if (b) { b.textContent = 'بیدار بمان: ' + (WLK ? 'روشن' : WANT ? 'در انتظار' : 'خاموش'); b.classList.toggle('act', !!WLK); } }
+(function () { const m = document.querySelector('.sn-mini'); if (!m) return; const b = document.createElement('button'); b.id = 'wlb'; b.onclick = async () => { WANT = !WANT; if (!WANT && WLK) { try { await WLK.release(); } catch (e) { } WLK = null; } else await wl(); paintWl(); }; m.appendChild(b); paintWl(); })();
+wl(); document.addEventListener('pointerdown', () => { if (!WLK) wl(); }, { once: true });
 </script>
 </body>
 </html>
