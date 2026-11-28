@@ -53,6 +53,7 @@ body.sn-alert::after{content:'';position:fixed;inset:0;pointer-events:none;z-ind
         <div class="lamp" data-t="A"><span class="led"></span><span class="l">A</span>شتاب</div>
         <div class="lamp" data-t="B"><span class="led"></span><span class="l">B</span>خروج از روند</div>
         <div class="lamp" data-t="C"><span class="led"></span><span class="l">C</span>افت ۷ روزه</div>
+        <div class="lamp" data-t="E"><span class="led"></span><span class="l">E</span>افت تند ۳ روزه</div>
         <div class="lamp" data-t="D"><span class="led"></span><span class="l">D</span>سوپاپ رادار</div>
       </div></div>
     <ul class="sn-why" id="snwhy"></ul><div class="sn-note" id="snnote"></div>
@@ -63,7 +64,7 @@ body.sn-alert::after{content:'';position:fixed;inset:0;pointer-events:none;z-ind
   ['pointerdown', 'touchstart', 'mousedown'].forEach((ev) => mini.addEventListener(ev, (e) => e.stopPropagation()));
   const $ = (id) => document.getElementById(id), box = $('sn'), cv = $('snsc'), ctx = cv.getContext('2d'), S = 168;
   cv.width = S * DPR; cv.height = S * DPR; ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
-  const SECT = { A: [.9, .66], B: [3.1, .46], C: [5.2, .78], D: [2.0, .6] };  // angle (rad), radius fraction of the blip per trigger
+  const SECT = { A: [.9, .66], B: [3.1, .46], C: [5.2, .78], E: [4.4, .55], D: [2.0, .6] };  // angle (rad), radius fraction of the blip per trigger
   const DEMO = { on: true, why: [{ t: 'A', day: 'آزمایشی', txt: 'نمونهٔ آزمایشی: شتاب' }, { t: 'C', day: 'آزمایشی', txt: 'نمونهٔ آزمایشی: افت ۷ روزه ۱۸٪' }], extra: '' };
   let real = { on: false, why: [], extra: '' }, demo = /[?&]siren=test/.test(location.search), on = false, power = 0, raf = 0, last = 0, soundOn = false, loopOn = false, hideT = 0;
   const clutter = []; { let s = 7; const r = () => (s = (s * 16807) % 2147483647) / 2147483647; for (let i = 0; i < 16; i++) clutter.push([r() * TAU, .15 + r() * .8]); }

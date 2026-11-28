@@ -46,7 +46,7 @@ details.sec>summary::after{content:'＋';color:var(--mut)}details.sec[open]>summ
 <div id="hero"><canvas id="gl"></canvas><canvas id="fx"></canvas><div class="st"><span id="hs">آرامش</span><span>بکش و بچرخان</span></div></div>
 <div id="siren"></div>
 <div class="rise" id="rise"></div>
-<a href="sim.html?v=53" style="display:block;text-align:center;font-size:17px;font-weight:700;background:#1a2a44;border:2px solid var(--gold);border-radius:14px;padding:12px;margin:10px 0;text-decoration:none">مانور: نمودار را بالا و پایین ببر ←</a>
+<a href="sim.html?v=55" style="display:block;text-align:center;font-size:17px;font-weight:700;background:#1a2a44;border:2px solid var(--gold);border-radius:14px;padding:12px;margin:10px 0;text-decoration:none">مانور: نمودار را بالا و پایین ببر ←</a>
 <div class="card" id="c1"><h2>الان کجاییم؟</h2><div class="mut">…</div></div>
 <details class="sec" open><summary><span>۲ · حساب (پول فرضی) <span class="pri">مهم</span></span></summary>
 <div class="card" id="c4"><h2>حسابداری سهم‌ها</h2><div class="mut">…</div></div></details>
@@ -59,7 +59,7 @@ details.sec>summary::after{content:'＋';color:var(--mut)}details.sec[open]>summ
 <div class="mut" style="margin:18px 0">برنامه فقط هشدار می‌دهد؛ اهرم و شورت ندارد. همهٔ عددها از داده‌ی واقعی خوانده می‌شوند. <a href="full.html">صفحهٔ کامل قبلی (رادار، دفتر، همه‌ی کارت‌ها)</a></div>
 </div>
 <script src="scene.js?v=35"></script>
-<script src="siren.js?v=35"></script>
+<script src="siren.js?v=36"></script>
 <script>
 'use strict';
 const q = '?t=' + Math.floor(Date.now() / 600000);
@@ -91,13 +91,14 @@ function buildSeries(sym, oh, price, todayDay) {
 // ---- آژیر: همان سه لامپ + سوپاپ (قاعده‌ها بدون تغییر از صفحهٔ کامل) ----
 function sirenFlags(c) {
   const n = c.length, sm = smaArr(c, 150), rr = c.map((x, i) => (i ? Math.log(x / c[i - 1]) : NaN)), vs = stdRoll(rr, 30);
-  const A = new Uint8Array(n), B = new Uint8Array(n), C = new Uint8Array(n);
+  const A = new Uint8Array(n), B = new Uint8Array(n), C = new Uint8Array(n), E = new Uint8Array(n);
   for (let i = 200; i < n; i++) {
     if (isFinite(sm[i]) && c[i] / sm[i] - 1 > 1) { let lo = 0, tot = 0; for (let j = 200; j <= i; j++) if (isFinite(vs[j])) { tot++; if (vs[j] < vs[i]) lo++; } if (tot && lo / tot > 0.85) A[i] = 1; }
     if (c[i] < sm[i]) for (let j = i - 3; j < i; j++) if (isFinite(sm[j]) && c[j] >= sm[j]) { B[i] = 1; break; }
     if (c[i] / c[i - 7] - 1 <= -0.15) C[i] = 1;
+    if (c[i] / c[i - 3] - 1 <= -0.08) E[i] = 1;   // سریع‌تر ولی ضعیف‌تر از C
   }
-  return { A, B, C };
+  return { A, B, C, E };
 }
 const RISE = 0.15;   // آژیر سبز: آینهٔ آژیر C (افت ۷ روزه ۱۵٪) = رشد ۷ روزه ۱۵٪
 let LIVEBTC = 0, LASTH1 = null, LASTS = null;
@@ -118,6 +119,7 @@ function sirenAll(S0, oh1) {
     const i = n - 1 - k; if (i < 200) break; const day = dstr(S.d[i] * 86400);
     if (F.A[i] && !why.some((w) => w.t === 'A')) why.push({ t: 'A', day, txt: 'شتاب: قیمت بیش از ۲ برابر میانگین ۱۵۰ روزه و نوسان بسیار بالا' });
     if (F.B[i] && !why.some((w) => w.t === 'B')) why.push({ t: 'B', day, txt: 'تازه زیر میانگین ۱۵۰ روزه بسته شد (همان قانون خروج)' });
+    if (F.E[i] && !F.C[i] && !why.some((w) => w.t === 'E')) why.push({ t: 'E', day, txt: 'افت تند ۳ روزه ' + pc(c[i] / c[i - 3] - 1) + ' (زودتر از C، ولی هشدار ضعیف‌تر: در تاریخ ۳۴٪ بار بعدش باز هم ۱۰٪ افت کرد؛ در روز عادی ۲۵٪)' });
     if (F.C[i] && !why.some((w) => w.t === 'C')) why.push({ t: 'C', day, txt: 'افت ۷ روزه ' + pc(c[i] / c[i - 7] - 1) });
   }
   const up = [];

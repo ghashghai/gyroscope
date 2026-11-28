@@ -39,6 +39,7 @@ a{color:var(--gold)}h3{font-size:15px;margin:6px 0;color:var(--gold)}hr{border:0
   <div class="btns" style="margin:0 0 8px"><button id="mnode" class="on">گره‌ها (گرفتن و بالا/پایین بردن)</button><button id="mfree">رسم آزاد</button></div>
   <canvas id="cv" data-h="340" style="height:340px"></canvas>
   <div class="mut" id="hint" style="margin-top:4px"></div><div class="lg" style="font-size:12px;color:var(--mut)"><span style="color:#5fd39a">■ صعود</span> <span style="color:#c9b84a">■ صعود با اصلاح</span> <span style="color:#5aa9ff">■ تلاش برای برگشت</span> <span style="color:#ff5a4d">■ ریزشی</span> <span>(نوار رنگی زیر نمودار = روند ژیروسکوپ در هر روز)</span></div>
+  <div class="mut" style="margin:6px 0">هسته (USDT که دست نمی‌خورد): <b id="corel">۳۳٪</b> <span style="font-size:12px">(کمتر = پول بیشتر در ارز = سود و زیان بزرگ‌تر)</span></div><input type="range" id="corer" min="0" max="50" value="33" style="width:100%">
   <label class="mut" style="display:block;margin:6px 0"><input type="checkbox" id="seed" checked> در هر چهار ارز ۱ قسمت <b>نمایشی</b> از همین الان خریده شده (فرضی)</label>
   <label class="mut" style="display:block;margin:6px 0"><input type="checkbox" id="lock" checked> قسمت نمایشی را برنامه <b>نفروشد</b> (قفل؛ فقط برای دیدن حرکتش. خاموش کنی، برنامه طبق قاعده می‌فروشد)</label>
   <div class="btns" id="presets">
@@ -91,21 +92,23 @@ function buildSeries(sym, oh, price, todayDay) {
   return { d: out.map((x) => x.d), c: out.map((x) => x.c) };
 }
 // ============ موتور برنامه (همان قاعده‌های book.py) ============
-const FEE = 0.002, WD = 0.07, CAP = 1000, CORE = CAP / 3, BUCKET = CAP * 2 / 3 / 4, PART = BUCKET / 7, CHC = ['BTC', 'SUI'], COINS = ['BTC', 'ETH', 'BNB', 'SUI'];
+let CORE = 1000 / 3, BUCKET = (1000 - CORE) / 4, PART = BUCKET / 7;
+const FEE = 0.002, WD = 0.07, CAP = 1000, CHC = ['BTC', 'SUI'], COINS = ['BTC', 'ETH', 'BNB', 'SUI'];
 function stdRoll(r, n) { const o = new Float64Array(r.length).fill(NaN); for (let i = n; i < r.length; i++) { let m = 0; for (let j = i - n + 1; j <= i; j++) m += r[j]; m /= n; let v = 0; for (let j = i - n + 1; j <= i; j++) v += (r[j] - m) * (r[j] - m); o[i] = Math.sqrt(v / (n - 1)); } return o; }
 // آژیرها روی مسیر (همان قاعده‌های صفحهٔ اصلی: A شتاب، B خروج از روند، C افت ۷ روزه ۱۵٪ ؛ سبز = رشد ۷ روزه ۱۵٪). سوپاپ D به داده‌ی زنده نیاز دارد و در مانور نیست.
 let SIR = null;
 function sirenPath(c) {
   const n = c.length, sm = smaArr(c, 150), rr = c.map((x, i) => (i ? Math.log(x / c[i - 1]) : NaN)), vs = stdRoll(rr, 30);
-  const A = new Uint8Array(n), B = new Uint8Array(n), C = new Uint8Array(n), G = new Uint8Array(n);
+  const A = new Uint8Array(n), B = new Uint8Array(n), C = new Uint8Array(n), G = new Uint8Array(n), E = new Uint8Array(n);
   for (let i = 200; i < n; i++) {
     if (isFinite(sm[i]) && c[i] / sm[i] - 1 > 1) { let lo = 0, tot = 0; for (let j = 200; j <= i; j++) if (isFinite(vs[j])) { tot++; if (vs[j] < vs[i]) lo++; } if (tot && lo / tot > 0.85) A[i] = 1; }
     if (c[i] < sm[i]) for (let j = i - 3; j < i; j++) if (isFinite(sm[j]) && c[j] >= sm[j]) { B[i] = 1; break; }
     if (c[i] / c[i - 7] - 1 <= -0.15) C[i] = 1;
     if (c[i] / c[i - 7] - 1 >= 0.15) G[i] = 1;
+    if (c[i] / c[i - 3] - 1 <= -0.08) E[i] = 1;
   }
   const w = (F, i) => !!(F[i] || F[i - 1] || F[i - 2]);   // مثل صفحهٔ اصلی: تا ۳ روز روشن می‌ماند
-  return { A, B, C, G, w, red: (i) => w(A, i) || w(B, i) || w(C, i), grn: (i) => w(G, i) && !(w(A, i) || w(B, i) || w(C, i)) };
+  return { A, B, C, G, E, w, red: (i) => w(A, i) || w(B, i) || w(C, i) || w(E, i), grn: (i) => w(G, i) && !(w(A, i) || w(B, i) || w(C, i) || w(E, i)) };
 }
 function newCoin() { return { T: { cash: 6 * PART, units: 0, parts: 0, lastBuy: -99, pend: null, cost: 0 }, H: { cash: PART, units: 0, L: null, U: null, active: false, pend: null, cost: 0 }, res: 0, D: { units: 0, cost: 0 } }; }
 function fill(pool, c, tr, coin, eng, i) {
@@ -202,7 +205,7 @@ function drawMain() {
   x.fillStyle = '#e6edf7'; x.textBaseline = 'middle'; x.fillText(rd(c[I0 + SEL]), g.L + pw + 3, priceY(g, Math.max(YMIN, Math.min(YMAX, c[I0 + SEL]))));
 }
 function drawEq() {
-  const { x, g } = setup(eq), S = RES.snap, N = S.length, hold = S.map((_, t) => CORE + CAP * 2 / 3 * PATH_AT(t) / P0), vals = S.map((s) => s.total);
+  const { x, g } = setup(eq), S = RES.snap, N = S.length, hold = S.map((_, t) => CORE + (CAP - CORE) * PATH_AT(t) / P0), vals = S.map((s) => s.total);
   const mn = Math.min.apply(null, vals.concat(hold)) * 0.98, mx = Math.max.apply(null, vals.concat(hold)) * 1.02, pw = g.W - g.L - g.R;
   const X = (t) => g.L + pw * t / (N - 1), Y = (v) => g.T + (g.H - g.T - g.B) * (1 - (v - mn) / (mx - mn));
   x.strokeStyle = '#8ea0bb'; x.setLineDash([4, 3]); x.beginPath(); hold.forEach((v, t) => t ? x.lineTo(X(t), Y(v)) : x.moveTo(X(t), Y(v))); x.stroke(); x.setLineDash([]);
@@ -220,7 +223,7 @@ let OPEN = new Set();
 function render() {
   OPEN = new Set(Array.from(document.querySelectorAll('#out details[open]')).map((d) => d.dataset.k));
   const S = RES.snap[SEL], tot = S.total, eP = S.eng / tot, fP = 1 - eP, c = SER.BTC[I0 + SEL];
-  const holdAt = (t) => CORE + CAP * 2 / 3 * PATH_AT(t) / P0, holdSel = holdAt(SEL);
+  const holdAt = (t) => CORE + (CAP - CORE) * PATH_AT(t) / P0, holdSel = holdAt(SEL);
   let pk = 0, mdd = 0; for (let t = 0; t <= SEL; t++) { pk = Math.max(pk, RES.snap[t].total); mdd = Math.max(mdd, 1 - RES.snap[t].total / pk); }
   let hp = 0, hmdd = 0; for (let t = 0; t <= SEL; t++) { hp = Math.max(hp, holdAt(t)); hmdd = Math.max(hmdd, 1 - holdAt(t) / hp); }
   const closed = RES.tr.filter((t) => t.side === 'sell' && t.i - I0 <= SEL), W = closed.filter((t) => t.pnl > 0), L = closed.filter((t) => t.pnl <= 0);
@@ -250,12 +253,12 @@ function render() {
   }
   h += '<div class="bar"><div style="width:' + (eP * 100) + '%;background:var(--amb)"></div><div style="width:' + (fP * 100) + '%;background:#2b3b57"></div></div><div><b class="am">درگیر (به شکل ارز): ' + usd(S.eng) + ' (' + fa((eP * 100).toFixed(0)) + '٪)</b> · <b>نقد: ' + usd(S.free) + ' (' + fa((fP * 100).toFixed(0)) + '٪)</b></div>';
   h += '<div class="mut" style="font-size:12px">ر = قسمت روند (ر۱ تا ر۴ پایه، ر۵ و ر۶ «قوی»: فقط وقتی قیمت ≥۱۰٪ بالای خط ۱۵۰ است)، ک = قسمت کانال، ذ = ذخیرهٔ نقد. خانهٔ نارنجی یعنی آن قسمت الان ارز در دست دارد.</div>';
-  { const i = I0 + SEL, W = SIR.w, a = W(SIR.A, i), b = W(SIR.B, i), cc = W(SIR.C, i), gg = W(SIR.G, i), red = a || b || cc, grn = !red && gg;
+  { const i = I0 + SEL, W = SIR.w, a = W(SIR.A, i), b = W(SIR.B, i), cc = W(SIR.C, i), ee = W(SIR.E, i), gg = W(SIR.G, i), red = a || b || cc || ee, grn = !red && gg;
     const lamp = (on, t, cls) => '<i class="' + (on ? cls : '') + '">' + t + '</i>';
     let f = '<div class="mut">کل پول در برنامه — ' + (SEL === 0 ? 'امروز' : fa(SEL) + ' روز بعد') + '</div><div class="tt ' + (tot >= CAP ? 'up' : 'dn') + '">' + usd(tot) + '</div><div class="mut">' + (tot >= CAP ? 'سود ' : 'زیان ') + usd(Math.abs(tot - CAP)) + ' (' + pc(tot / CAP - 1, 1) + ') نسبت به ۱۰۰۰ دلار شروع (فرضی)</div>';
     f += '<div class="row"><span>آزاد (نقد، با هسته): <b>' + usd(S.free) + '</b></span><span>درگیر (به شکل ارز): <b class="am">' + usd(S.eng) + '</b></span><span>هسته (USDT): ' + usd(CORE) + '</span></div><div class="row">';
     for (const k of COINS) f += '<span>' + k + ' <b>' + usd(S.cs[k].u * S.cs[k].price) + '</b></span>'; f += '</div>';
-    f += '<div class="sir ' + (red ? 'r' : grn ? 'g' : '') + '"><b class="' + (red ? 'dn' : grn ? 'up' : 'mut') + '">' + (red ? 'آژیر قرمز · افت' : grn ? 'آژیر سبز · رشد' : 'آرامش · آژیر خاموش') + '</b><div class="lamps">' + lamp(a, 'A شتاب', 'r') + lamp(b, 'B خروج از روند', 'r') + lamp(cc, 'C افت ۷ روزه', 'r') + lamp(gg && !red, 'رشد ۷ روزه', 'g') + '</div><div class="mut" style="font-size:12px;margin-top:4px">روی نمودار: نوار قرمز = روزهای آژیر افت، سبز = آژیر رشد. سوپاپ (D) به داده‌ی زنده نیاز دارد و در مانور نیست. هشدار است، پیش‌بینی نیست.</div></div>';
+    f += '<div class="sir ' + (red ? 'r' : grn ? 'g' : '') + '"><b class="' + (red ? 'dn' : grn ? 'up' : 'mut') + '">' + (red ? 'آژیر قرمز · افت' : grn ? 'آژیر سبز · رشد' : 'آرامش · آژیر خاموش') + '</b><div class="lamps">' + lamp(a, 'A شتاب', 'r') + lamp(b, 'B خروج از روند', 'r') + lamp(ee, 'E افت تند ۳ روزه', 'r') + lamp(cc, 'C افت ۷ روزه', 'r') + lamp(gg && !red, 'رشد ۷ روزه', 'g') + '</div><div class="mut" style="font-size:12px;margin-top:4px">روی نمودار: نوار قرمز = روزهای آژیر افت، سبز = آژیر رشد. سوپاپ (D) به داده‌ی زنده نیاز دارد و در مانور نیست. هشدار است، پیش‌بینی نیست.</div></div>';
     document.getElementById('top').innerHTML = f;
     document.getElementById('mini').innerHTML = '<span class="' + (tot >= CAP ? 'up' : 'dn') + '">کل: ' + usd(tot) + ' (' + pc(tot / CAP - 1, 1) + ')</span><span class="' + (red ? 'dn' : grn ? 'up' : 'mut') + '">' + (red ? '🔴 آژیر افت' : grn ? '🟢 آژیر رشد' : 'آرامش') + '</span>'; }
   document.getElementById('out').innerHTML = h;
@@ -278,6 +281,7 @@ function evXY(e) { const r = cv.getBoundingClientRect(), g = geom(cv); return { 
 cv.addEventListener('pointerdown', (e) => { const { x, y, g } = evXY(e); if (MODE === 'node') { nodeDown(e, x, y, g); return; } const d = Math.max(1, xDay(g, x)); drawing = true; lastD = { d: 0, p: P0 }; cv.setPointerCapture(e.pointerId); setAt(d, yPrice(g, y)); holdTail(); document.getElementById('day').value = SEL = Math.max(0, Math.min(FUT, Math.round(d))); recompute(); });
 cv.addEventListener('pointermove', (e) => { if (!drawing) return; const { x, y, g } = evXY(e); if (MODE === 'node') { nodeMove(y, g); return; } const d = Math.max(1, xDay(g, x)); setAt(d, yPrice(g, y)); holdTail(); document.getElementById('day').value = SEL = Math.max(0, Math.min(FUT, Math.round(d))); recompute(); });
 const endDraw = () => { drawing = false; lastD = null; if (NODEDRAG) { NODEDRAG = false; recompute(); } }; cv.addEventListener('pointerup', endDraw); cv.addEventListener('pointercancel', endDraw);
+document.getElementById('corer').oninput = (e) => { const p = +e.target.value / 100; CORE = CAP * p; BUCKET = (CAP - CORE) / 4; PART = BUCKET / 7; document.getElementById('corel').textContent = fa(e.target.value) + '٪'; recompute(); };
 document.getElementById('seed').onchange = (e) => { SEED = e.target.checked; recompute(); };
 document.getElementById('lock').onchange = (e) => { LOCK = e.target.checked; recompute(); };
 document.getElementById('day').addEventListener('input', (e) => { SEL = +e.target.value; render(); syncPx(); });
