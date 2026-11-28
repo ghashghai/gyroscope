@@ -57,8 +57,8 @@ details.sec>summary::after{content:'＋';color:var(--mut)}details.sec[open]>summ
 <div class="card" style="text-align:center"><a href="sim.html" style="font-size:16px;font-weight:700">مانور: قیمت را خودت بکش ←</a></div></details>
 <div class="mut" style="margin:18px 0">برنامه فقط هشدار می‌دهد؛ اهرم و شورت ندارد. همهٔ عددها از داده‌ی واقعی خوانده می‌شوند. <a href="full.html">صفحهٔ کامل قبلی (رادار، دفتر، همه‌ی کارت‌ها)</a></div>
 </div>
-<script src="scene.js?v=32"></script>
-<script src="siren.js?v=32"></script>
+<script src="scene.js?v=33"></script>
+<script src="siren.js?v=33"></script>
 <script>
 'use strict';
 const q = '?t=' + Math.floor(Date.now() / 600000);
@@ -99,6 +99,7 @@ function sirenFlags(c) {
   return { A, B, C };
 }
 const RISE = 0.15;   // آژیر سبز: آینهٔ آژیر C (افت ۷ روزه ۱۵٪) = رشد ۷ روزه ۱۵٪
+let LIVEBTC = 0, LASTH1 = null, LASTS = null;
 const VALVE = { STALE_H: 6, FALL24: -0.10, CALM_PTS: 3 };
 function priceDangerPts(c) {
   const n = c.length; if (n < 366) return 99;
@@ -109,7 +110,8 @@ function priceDangerPts(c) {
   if (mx(0, 30) < mx(30, 60) && mn(0, 30) < mn(30, 60)) pts += 1;
   return pts;
 }
-function sirenAll(S, oh1) {
+function sirenAll(S0, oh1) {
+  const S = LIVEBTC ? { c: S0.c.concat([LIVEBTC]), d: S0.d.concat([S0.d[S0.d.length - 1] + 1]) } : S0;   // قیمت زنده = نقطهٔ امروز
   const c = S.c, n = c.length, F = sirenFlags(c), why = [], now = Math.floor(Date.now() / 1000);
   for (let k = 0; k < 3; k++) {
     const i = n - 1 - k; if (i < 200) break; const day = dstr(S.d[i] * 86400);
@@ -123,7 +125,7 @@ function sirenAll(S, oh1) {
   if (oh1 && oh1.fetched) {
     const ageH = (now - oh1.fetched) / 3600;
     if (ageH > VALVE.STALE_H) stale = Math.floor(ageH);   // خطای ابزار، نه بازار: آژیر قرمز نمی‌شود، فقط یادداشت زرد
-    const sy = (oh1.data || []).find((x) => String(x.symbol).startsWith('BTCUSDT')), H = sy ? sy.history.filter((x) => x.t + 3600 <= now).map((x) => x.c) : [];
+    const sy = (oh1.data || []).find((x) => String(x.symbol).startsWith('BTCUSDT')), H = sy ? sy.history.filter((x) => x.t + 3600 <= now).map((x) => x.c) : []; if (LIVEBTC && H.length) H.push(LIVEBTC);
     if (H.length > 30) {
       const f24 = H[H.length - 1] / H[H.length - 25] - 1, pts = priceDangerPts(c);
       if (f24 <= VALVE.FALL24 && pts < VALVE.CALM_PTS) { why.push({ t: 'D', day: '۲۴ ساعت اخیر', txt: 'سوپاپ — رادار غافلگیر شد: قیمت در ۲۴ ساعت ' + pc(f24) + ' افت کرد ولی رادار آرام بود.' }); extra = '<div>سوپاپ فرمان فروش نیست؛ در تاریخچه بعد از چنین افتی معمولاً بازگشت آمده. فقط می‌گوید رادار غافلگیر شد.</div>'; }
@@ -291,17 +293,17 @@ function render5() {
 }
 (async function () {
   try {
-    setInterval(async () => { try { const L = await livePrices(), e = document.getElementById('px'); if (L && L.BTC && e) { e.textContent = nf(L.BTC); document.getElementById('stamp').innerHTML = 'قیمت: ' + L.src + ' · ' + fa(new Date().toTimeString().slice(0, 5)); } } catch (x) { } }, 30000);
+    setInterval(async () => { try { const L = await livePrices(), e = document.getElementById('px'); if (L && L.BTC) { LIVEBTC = L.BTC; if (LASTS && window.Siren) { const r = sirenAll(LASTS, LASTH1); Siren.update(r); showRise(r.up); showStale(r.stale); } } if (L && L.BTC && e) { e.textContent = nf(L.BTC); document.getElementById('stamp').innerHTML = 'قیمت: ' + L.src + ' · ' + fa(new Date().toTimeString().slice(0, 5)); } } catch (x) { } }, 30000);
     const [oh, price, rg, h1, chj] = await Promise.all([getJSON('./ohlcv.json' + q), getJSON('./price.json' + q), getJSON('./regime.json' + q).catch(() => ({})), getJSON('./ohlcv1h.json' + q).catch(() => null), getJSON('./book.json' + q).catch(() => null)]);
     const S = buildSeries('BTC', oh, price, Math.floor(oh.fetched / 86400));
     let p = S.c[S.c.length - 1], pt = 'آخرین بستهٔ روزانه';
     if (h1) { const sy = (h1.data || []).find((x) => String(x.symbol).startsWith('BTCUSDT')), now = Math.floor(Date.now() / 1000), H = sy ? sy.history.filter((x) => x.t + 3600 <= now) : []; if (H.length) { p = H[H.length - 1].c; pt = 'آخرین ساعت'; } }
-    try { const L = await livePrices(); if (L && L.BTC) { p = L.BTC; pt = L.src; } } catch (e) { }
+    try { const L = await livePrices(); if (L && L.BTC) { p = L.BTC; pt = L.src; LIVEBTC = L.BTC; } } catch (e) { }
     const age = h1 && h1.fetched ? (Date.now() / 1000 - h1.fetched) / 3600 : NaN;
     document.getElementById('stamp').innerHTML = 'قیمت: ' + pt + (isFinite(age) ? ' · داده ' + fa(Math.floor(age)) + ' ساعت پیش گرفته شد' + (age > 6 ? ' <span class="warn">(قدیمی)</span>' : '') : '');
     card1(rg, p); card2(S, p); card4(chj);
     { const td = Math.floor(oh.fetched / 86400), all = {}; for (const k of ['BTC', 'ETH', 'BNB', 'SUI']) { try { const s = buildSeries(k, oh, price, td); if (s && s.c.length > 200) all[k] = s; } catch (e) { } } C5 = { S: all, B: chj }; render5(); renderGrid(); card6(); window.addEventListener('resize', render5); }
-    const upd = (h) => { const r = sirenAll(S, h); window.Siren && Siren.update(r); showRise(r.up); showStale(r.stale); };
+    const upd = (h) => { LASTH1 = h; LASTS = S; const r = sirenAll(S, h); window.Siren && Siren.update(r); showRise(r.up); showStale(r.stale); };
     upd(h1);
     setInterval(async () => { try { const h = await getJSON('./ohlcv1h.json?t=' + Date.now()); upd(h); } catch (e) { } }, 900000);
   } catch (e) { document.getElementById('stamp').innerHTML = '<span class="warn">خطا در خواندن داده: ' + e.message + '</span>'; }
