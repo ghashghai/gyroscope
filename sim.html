@@ -41,7 +41,7 @@ a{color:var(--gold)}h3{font-size:15px;margin:6px 0;color:var(--gold)}hr{border:0
   <div class="mut" id="hint" style="margin-top:4px"></div><div class="lg" style="font-size:12px;color:var(--mut)"><span style="color:#5fd39a">■ صعود</span> <span style="color:#c9b84a">■ صعود با اصلاح</span> <span style="color:#5aa9ff">■ تلاش برای برگشت</span> <span style="color:#ff5a4d">■ ریزشی</span> <span>(نوار رنگی زیر نمودار = روند ژیروسکوپ در هر روز)</span></div>
   <div class="mut" style="margin:6px 0">هسته (USDT که دست نمی‌خورد): <b id="corel">۳۳٪</b> <span style="font-size:12px">(کمتر = پول بیشتر در ارز = سود و زیان بزرگ‌تر)</span></div><input type="range" id="corer" min="0" max="50" value="33" style="width:100%">
   <label class="mut" style="display:block;margin:6px 0"><input type="checkbox" id="seed" checked> در هر چهار ارز ۱ قسمت <b>نمایشی</b> از همین الان خریده شده (فرضی)</label>
-  <label class="mut" style="display:block;margin:6px 0"><input type="checkbox" id="lock" checked> قسمت نمایشی را برنامه <b>نفروشد</b> (قفل؛ فقط برای دیدن حرکتش. خاموش کنی، برنامه طبق قاعده می‌فروشد)</label>
+  <div class="mut" style="margin:6px 0">قسمت پر‌شده (خشاب) چه کند؟ <select id="dmode" style="background:#0b1220;color:#e6edf7;border:1px solid var(--line);border-radius:8px;padding:4px"><option value="mgr">بازار تکلیف را معلوم کند: سود نگه دار، ضرر ۷٪ بفروش و پایین‌تر بخر</option><option value="lock">قفل: هیچ‌وقت نفروشد</option><option value="trend">مثل بقیهٔ قسمت‌های روند</option></select></div>
   <div class="btns" id="presets">
     <button data-p="flat">صاف (بدون حرکت)</button>
     <button data-p="A">الف: ۶۰ تا ۸۶</button>
@@ -110,16 +110,29 @@ function sirenPath(c) {
   const w = (F, i) => !!(F[i] || F[i - 1] || F[i - 2]);   // مثل صفحهٔ اصلی: تا ۳ روز روشن می‌ماند
   return { A, B, C, G, E, w, red: (i) => w(A, i) || w(B, i) || w(C, i) || w(E, i), grn: (i) => w(G, i) && !(w(A, i) || w(B, i) || w(C, i) || w(E, i)) };
 }
-function newCoin() { return { T: { cash: 6 * PART, units: 0, parts: 0, lastBuy: -99, pend: null, cost: 0 }, H: { cash: PART, units: 0, L: null, U: null, active: false, pend: null, cost: 0 }, res: 0, D: { units: 0, cost: 0 } }; }
+function newCoin() { return { T: { cash: 6 * PART, units: 0, parts: 0, lastBuy: -99, pend: null, cost: 0 }, H: { cash: PART, units: 0, L: null, U: null, active: false, pend: null, cost: 0 }, res: 0, D: { units: 0, cost: 0, cash: 0, pend: null, mgr: false, sp: null, peak: 0 } }; }
 function fill(pool, c, tr, coin, eng, i) {
   const p = pool.pend; if (!p) return;
   if (p.side === 'buy') { const sp = Math.min(p.amount != null ? p.amount : pool.cash, pool.cash / (1 + FEE)); if (sp > 1e-9) { pool.units += sp / c; pool.cash -= sp * (1 + FEE); pool.cost += sp * (1 + FEE); if (eng === 'trend') pool.parts++; tr.push({ coin, eng, i, side: 'buy', price: c, amt: sp, why: p.why }); } }
   else if (pool.units > 0) { const got = pool.units * c * (1 - FEE); tr.push({ coin, eng, i, side: 'sell', price: c, amt: got, why: p.why, pnl: got - pool.cost }); pool.cash += got; pool.units = 0; pool.cost = 0; if (eng === 'trend') pool.parts = 0; }
   pool.pend = null;
 }
+// خشاب پر: یک قسمت از همان اول با ارز پر شده. بازار تکلیفش را معلوم می‌کند:
+// سود → نگه دار (اگر یک بار ≥۱۰٪ سود کرد، دیگر نمی‌گذارد به ضرر برگردد) · زیان ۷٪ → بفروش، و ۷٪ پایین‌تر از قیمت فروش دوباره بخر.
+function stepD(D, coin, i, c, tr) {
+  fill(D, c, tr, coin, 'load', i);
+  if (D.units > 0) {
+    const entry = D.cost / D.units; D.peak = Math.max(D.peak, c);
+    const stop = D.peak >= entry * 1.10 ? entry : entry * (1 - WD);
+    if (c <= stop) { D.pend = { side: 'sell', why: stop === entry ? 'نگهبان سود: برگشت به قیمت خرید' : 'حد ضرر ۷٪' }; D.sp = c; }
+  } else if (D.sp != null && !D.pend) {
+    if (c <= D.sp * (1 - WD)) { D.pend = { side: 'buy', why: 'خرید پایین‌تر' }; D.sp = null; D.peak = 0; }
+    else if (c >= D.sp * 1.10) { D.pend = { side: 'buy', why: 'قیمت فرار کرد؛ برگشت' }; D.sp = null; D.peak = 0; }
+  }
+}
 function step(st, coin, i, C, S21, S150, tr) {
   const c = C[i], a150 = c >= S150[i], a21 = c >= S21[i], T = st.T, H = st.H;
-  fill(T, c, tr, coin, 'trend', i); fill(H, c, tr, coin, 'channel', i);
+  fill(T, c, tr, coin, 'trend', i); fill(H, c, tr, coin, 'channel', i); if (st.D.mgr) stepD(st.D, coin, i, c, tr);
   if (!a150) { if (T.units > 0) T.pend = { side: 'sell', why: 'زیر خط ۱۵۰' }; }
   else if (a21 && T.parts < (c / S150[i] - 1 >= 0.10 ? 6 : 4) && (T.parts === 0 || i - T.lastBuy >= 2)) { T.pend = { side: 'buy', amount: PART, why: 'قسمت روند ' + (T.parts + 1) }; T.lastBuy = i; }
   if (CHC.indexOf(coin) < 0) return;
@@ -132,23 +145,23 @@ function step(st, coin, i, C, S21, S150, tr) {
   }
 }
 // run: arrays per coin (full series incl. future), start index i0 (today), end index n-1
-function runEngine(ser, i0, n, seed, lock) {
-  const st = {}, tr = [], S21 = {}, S150 = {}; for (const k of COINS) { st[k] = newCoin(); if (seed && lock) { st[k].D.units = PART / (1 + FEE) / ser[k][i0]; st[k].D.cost = PART; st[k].T.cash -= PART; } else if (seed) { st[k].T.pend = { side: 'buy', amount: PART, why: 'قسمت نمایشی' }; fill(st[k].T, ser[k][i0], [], k, 'trend', i0); st[k].T.lastBuy = i0; } S21[k] = smaArr(ser[k], 21); S150[k] = smaArr(ser[k], 150); }
+function runEngine(ser, i0, n, seed, mode) { const lock = mode === 'lock' || mode === 'mgr';
+  const st = {}, tr = [], S21 = {}, S150 = {}; for (const k of COINS) { st[k] = newCoin(); if (seed && lock) { st[k].D.mgr = mode === 'mgr'; st[k].D.units = PART / (1 + FEE) / ser[k][i0]; st[k].D.cost = PART; st[k].T.cash -= PART; } else if (seed) { st[k].T.pend = { side: 'buy', amount: PART, why: 'قسمت نمایشی' }; fill(st[k].T, ser[k][i0], [], k, 'trend', i0); st[k].T.lastBuy = i0; } S21[k] = smaArr(ser[k], 21); S150[k] = smaArr(ser[k], 150); }
   const snap = [];
   for (let i = i0; i < n; i++) {
     let eng = 0, free = CORE; const cs = {};
     for (const k of COINS) {
       step(st[k], k, i, ser[k], S21[k], S150[k], i === i0 ? [] : tr);
       const c = ser[k][i], T = st[k].T, H = st[k].H;
-      const Dm = st[k].D; eng += (T.units + H.units + Dm.units) * c; free += T.cash + H.cash + st[k].res;
-      cs[k] = { u: T.units + H.units + Dm.units, cost: T.cost + H.cost + Dm.cost, demo: Dm.units, cash: T.cash + H.cash + st[k].res, price: c, tu: T.units, hu: H.units, tp: T.parts, ch: CHC.indexOf(k) < 0 ? 'none' : (H.units > 0 ? 'in' : H.active ? 'on' : 'off'), L: H.L, U: H.U, need: Math.max(S150[k][i], S21[k][i]), s150: S150[k][i] };
+      const Dm = st[k].D; eng += (T.units + H.units + Dm.units) * c; free += T.cash + H.cash + st[k].res + Dm.cash;
+      cs[k] = { u: T.units + H.units + Dm.units, cost: T.cost + H.cost + Dm.cost, demo: Dm.units, cash: T.cash + H.cash + st[k].res, dcash: Dm.cash, price: c, tu: T.units, hu: H.units, tp: T.parts, ch: CHC.indexOf(k) < 0 ? 'none' : (H.units > 0 ? 'in' : H.active ? 'on' : 'off'), L: H.L, U: H.U, need: Math.max(S150[k][i], S21[k][i]), s150: S150[k][i] };
     }
     snap.push({ eng, free, total: eng + free, cs });
   }
   return { snap, tr, S21: S21.BTC, S150: S150.BTC };
 }
 // ============ داده و مسیرها ============
-let SEED = true, LOCK = true, LIVE = null, HIST = 600, FUT = 365, SER = null, P0 = 0, PATH = null, I0 = 0, RES = null, FIB = [], SEL = 0, GROW = null;
+let SEED = true, DMODE = 'mgr', LIVE = null, HIST = 600, FUT = 365, SER = null, P0 = 0, PATH = null, I0 = 0, RES = null, FIB = [], SEL = 0, GROW = null;
 function presets(name) {
   const lin = (a, b, n) => Array.from({ length: n }, (_, k) => a + (b - a) * (k + 1) / n), p0 = P0; let x = [];
   if (name === 'flat') x = Array(FUT).fill(p0);
@@ -161,7 +174,7 @@ function presets(name) {
 function recompute() {
   const ser = {};
   for (const k of COINS) { const h = GROW.S[k]; if (!h) continue; const base = h.c.slice(-HIST), last = base[base.length - 1]; ser[k] = base.concat(PATH.map((p) => last * p / P0)); }
-  SER = ser; I0 = HIST - 1; SIR = sirenPath(ser.BTC); if (!NODEDRAG) syncNodes(); RES = runEngine(ser, I0, HIST + FUT, SEED, LOCK); render(); syncPx();
+  SER = ser; I0 = HIST - 1; SIR = sirenPath(ser.BTC); if (!NODEDRAG) syncNodes(); RES = runEngine(ser, I0, HIST + FUT, SEED, DMODE); render(); syncPx();
 }
 // ============ رسم ============
 const cv = document.getElementById('cv'), eq = document.getElementById('eq');
@@ -263,7 +276,7 @@ function render() {
     document.getElementById('mini').innerHTML = '<span class="' + (tot >= CAP ? 'up' : 'dn') + '">کل: ' + usd(tot) + ' (' + pc(tot / CAP - 1, 1) + ')</span><span class="' + (red ? 'dn' : grn ? 'up' : 'mut') + '">' + (red ? '🔴 آژیر افت' : grn ? '🟢 آژیر رشد' : 'آرامش') + '</span>'; }
   document.getElementById('out').innerHTML = h;
   const T = RES.tr.filter((t) => t.i - I0 <= SEL).slice(-8).reverse();
-  document.getElementById('tr').innerHTML = T.length ? T.map((t) => '<tr><td>' + t.coin + '</td><td>' + (t.side === 'buy' ? 'خرید' : 'فروش') + ' ' + (t.eng === 'trend' ? '(روند)' : '(کانال)') + '</td><td>' + t.why + '</td><td class="n">روز ' + fa(t.i - I0) + ' · ' + nf(t.price) + '</td></tr>').join('') : '<tr><td class="mut">هنوز معامله‌ای نشده.</td></tr>';
+  document.getElementById('tr').innerHTML = T.length ? T.map((t) => '<tr><td>' + t.coin + '</td><td>' + (t.side === 'buy' ? 'خرید' : 'فروش') + ' ' + (t.eng === 'trend' ? '(روند)' : t.eng === 'load' ? '(خشاب)' : '(کانال)') + '</td><td>' + t.why + '</td><td class="n">روز ' + fa(t.i - I0) + ' · ' + nf(t.price) + '</td></tr>').join('') : '<tr><td class="mut">هنوز معامله‌ای نشده.</td></tr>';
   drawMain(); drawEq();
 }
 // ============ کشیدن با انگشت ============
@@ -283,7 +296,7 @@ cv.addEventListener('pointermove', (e) => { if (!drawing) return; const { x, y, 
 const endDraw = () => { drawing = false; lastD = null; if (NODEDRAG) { NODEDRAG = false; recompute(); } }; cv.addEventListener('pointerup', endDraw); cv.addEventListener('pointercancel', endDraw);
 document.getElementById('corer').oninput = (e) => { const p = +e.target.value / 100; CORE = CAP * p; BUCKET = (CAP - CORE) / 4; PART = BUCKET / 7; document.getElementById('corel').textContent = fa(e.target.value) + '٪'; recompute(); };
 document.getElementById('seed').onchange = (e) => { SEED = e.target.checked; recompute(); };
-document.getElementById('lock').onchange = (e) => { LOCK = e.target.checked; recompute(); };
+document.getElementById('dmode').onchange = (e) => { DMODE = e.target.value; recompute(); };
 document.getElementById('day').addEventListener('input', (e) => { SEL = +e.target.value; render(); syncPx(); });
 const pxOf = (f) => Math.exp(Math.log(YMIN) + f / 1000 * (Math.log(YMAX) - Math.log(YMIN)));
 function syncPx() { const v = SEL >= 1 ? PATH[SEL - 1] : P0; document.getElementById('pxs').value = Math.round((Math.log(v) - Math.log(YMIN)) / (Math.log(YMAX) - Math.log(YMIN)) * 1000); document.getElementById('pxl').textContent = nf(v) + ' (' + pc(v / P0 - 1) + ' از امروز)'; }
