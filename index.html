@@ -57,8 +57,8 @@ details.sec>summary::after{content:'＋';color:var(--mut)}details.sec[open]>summ
 <div class="card" style="text-align:center"><a href="sim.html" style="font-size:16px;font-weight:700">مانور: قیمت را خودت بکش ←</a></div></details>
 <div class="mut" style="margin:18px 0">برنامه فقط هشدار می‌دهد؛ اهرم و شورت ندارد. همهٔ عددها از داده‌ی واقعی خوانده می‌شوند. <a href="full.html">صفحهٔ کامل قبلی (رادار، دفتر، همه‌ی کارت‌ها)</a></div>
 </div>
-<script src="scene.js?v=30"></script>
-<script src="siren.js?v=30"></script>
+<script src="scene.js?v=31"></script>
+<script src="siren.js?v=31"></script>
 <script>
 'use strict';
 const q = '?t=' + Math.floor(Date.now() / 600000);
@@ -112,21 +112,27 @@ function sirenAll(S, oh1) {
   }
   const up = [];
   for (let k = 0; k < 3; k++) { const i = n - 1 - k; if (i < 200) break; if (c[i] / c[i - 7] - 1 >= RISE) { up.push({ day: dstr(S.d[i] * 86400), g: c[i] / c[i - 7] - 1 }); break; } }
-  let extra = '';
+  let extra = '', stale = 0;
   if (oh1 && oh1.fetched) {
     const ageH = (now - oh1.fetched) / 3600;
-    if (ageH > VALVE.STALE_H) why.push({ t: 'D', day: 'خطای ابزار', txt: 'سوپاپ — رادار کور شده: آخرین داده‌ی ساعتی ' + fa(Math.floor(ageH)) + ' ساعت پیش گرفته شده. این خطای ابزار است، نه حرکت بازار؛ قیمت زنده را خودت ببین.' });
+    if (ageH > VALVE.STALE_H) stale = Math.floor(ageH);   // خطای ابزار، نه بازار: آژیر قرمز نمی‌شود، فقط یادداشت زرد
     const sy = (oh1.data || []).find((x) => String(x.symbol).startsWith('BTCUSDT')), H = sy ? sy.history.filter((x) => x.t + 3600 <= now).map((x) => x.c) : [];
     if (H.length > 30) {
       const f24 = H[H.length - 1] / H[H.length - 25] - 1, pts = priceDangerPts(c);
       if (f24 <= VALVE.FALL24 && pts < VALVE.CALM_PTS) { why.push({ t: 'D', day: '۲۴ ساعت اخیر', txt: 'سوپاپ — رادار غافلگیر شد: قیمت در ۲۴ ساعت ' + pc(f24) + ' افت کرد ولی رادار آرام بود.' }); extra = '<div>سوپاپ فرمان فروش نیست؛ در تاریخچه بعد از چنین افتی معمولاً بازگشت آمده. فقط می‌گوید رادار غافلگیر شد.</div>'; }
     }
   }
-  return { on: why.length > 0, why, extra, up };
+  return { on: why.length > 0, why, extra, up, stale };
 }
 // ---- آژیر سبز (رشد): بی‌صدا، بدون اعلان ----
 function hsUpdate() { const t = document.getElementById('hs'); if (t) t.textContent = window.__red ? 'آژیر قرمز · افت' : window.__up ? 'آژیر سبز · رشد' : 'آرامش'; }
 if (window.Scene) { const sa = Scene.setAlert; Scene.setAlert = (on) => { window.__red = on; sa(on); hsUpdate(); }; }
+function showStale(h) {
+  let el = document.getElementById('stale');
+  if (!el) { el = document.createElement('div'); el.id = 'stale'; el.className = 'mut warn'; el.style.cssText = 'display:none;margin:6px 2px;text-align:center'; document.getElementById('hero').after(el); }
+  el.style.display = h ? 'block' : 'none';
+  if (h) el.textContent = 'داده‌ی ساعتی ' + fa(h) + ' ساعت قدیمی است (تأخیر ابزار). تا تازه شدن، آژیر قرمز نمی‌شود؛ قیمت زنده را خودت ببین.';
+}
 let riseDemo = /[?&]rise=test/.test(location.search), riseReal = [];
 function showRise(up) {
   if (up) riseReal = up;
@@ -286,7 +292,7 @@ function render5() {
     document.getElementById('stamp').innerHTML = 'قیمت: ' + pt + (isFinite(age) ? ' · داده ' + fa(Math.floor(age)) + ' ساعت پیش گرفته شد' + (age > 6 ? ' <span class="warn">(قدیمی)</span>' : '') : '');
     card1(rg, p); card2(S, p); card4(chj);
     { const td = Math.floor(oh.fetched / 86400), all = {}; for (const k of ['BTC', 'ETH', 'BNB', 'SUI']) { try { const s = buildSeries(k, oh, price, td); if (s && s.c.length > 200) all[k] = s; } catch (e) { } } C5 = { S: all, B: chj }; render5(); renderGrid(); card6(); window.addEventListener('resize', render5); }
-    const upd = (h) => { const r = sirenAll(S, h); window.Siren && Siren.update(r); showRise(r.up); };
+    const upd = (h) => { const r = sirenAll(S, h); window.Siren && Siren.update(r); showRise(r.up); showStale(r.stale); };
     upd(h1);
     setInterval(async () => { try { const h = await getJSON('./ohlcv1h.json?t=' + Date.now()); upd(h); } catch (e) { } }, 900000);
   } catch (e) { document.getElementById('stamp').innerHTML = '<span class="warn">خطا در خواندن داده: ' + e.message + '</span>'; }
