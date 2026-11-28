@@ -57,8 +57,8 @@ details.sec>summary::after{content:'＋';color:var(--mut)}details.sec[open]>summ
 <div class="card" style="text-align:center"><a href="sim.html" style="font-size:16px;font-weight:700">مانور: قیمت را خودت بکش ←</a></div></details>
 <div class="mut" style="margin:18px 0">برنامه فقط هشدار می‌دهد؛ اهرم و شورت ندارد. همهٔ عددها از داده‌ی واقعی خوانده می‌شوند. <a href="full.html">صفحهٔ کامل قبلی (رادار، دفتر، همه‌ی کارت‌ها)</a></div>
 </div>
-<script src="scene.js?v=31"></script>
-<script src="siren.js?v=31"></script>
+<script src="scene.js?v=32"></script>
+<script src="siren.js?v=32"></script>
 <script>
 'use strict';
 const q = '?t=' + Math.floor(Date.now() / 600000);
@@ -68,6 +68,13 @@ const rd = (x) => x >= 100 ? String(Math.round(x)) : x.toFixed(x >= 10 ? 2 : 3);
 const pc = (x, d) => (x >= 0 ? '+' : '−') + fa(Math.abs(x * 100).toFixed(d == null ? 0 : d)).replace('.', '٫') + '٪';
 const dstr = (sec) => new Date(sec * 1000).toISOString().slice(0, 10);
 async function getJSON(u) { const r = await fetch(u); if (!r.ok) throw new Error(u + ' ' + r.status); return r.json(); }
+// قیمت زنده از صرافی‌های عمومی (از خود گوشی گرفته می‌شود). اگر نشد، فایل ساعتی. هیچ عددی ساخته نمی‌شود.
+async function livePrices() {
+  const out = { src: '', t: Date.now() }, to = (u) => Promise.race([fetch(u).then((r) => { if (!r.ok) throw 0; return r.json(); }), new Promise((_, j) => setTimeout(j, 6000))]);
+  try { const a = await to('https://api.binance.com/api/v3/ticker/price?symbols=%5B%22BTCUSDT%22,%22ETHUSDT%22,%22BNBUSDT%22,%22SUIUSDT%22%5D'); for (const x of a) out[x.symbol.replace('USDT', '')] = +x.price; if (out.BTC) { out.src = 'زنده · بایننس'; return out; } } catch (e) { }
+  try { for (const k of ['BTC', 'ETH', 'SUI']) { const r = await to('https://api.coinbase.com/v2/prices/' + k + '-USD/spot'); out[k] = +r.data.amount; } if (out.BTC) { out.src = 'زنده · کوین‌بیس (BNB ندارد)'; return out; } } catch (e) { }
+  return null;
+}
 function smaArr(a, n) { const o = new Float64Array(a.length).fill(NaN); let s = 0; for (let i = 0; i < a.length; i++) { s += a[i]; if (i >= n) s -= a[i - n]; if (i >= n - 1) o[i] = s / n; } return o; }
 function stdRoll(r, n) { const o = new Float64Array(r.length).fill(NaN); for (let i = n; i < r.length; i++) { let m = 0; for (let j = i - n + 1; j <= i; j++) m += r[j]; m /= n; let v = 0; for (let j = i - n + 1; j <= i; j++) v += (r[j] - m) ** 2; o[i] = Math.sqrt(v / (n - 1)); } return o; }
 function buildSeries(sym, oh, price, todayDay) {
@@ -155,7 +162,7 @@ function card1(R, price) {
   const el = document.getElementById('c1'), cur = R.current || {}, b = cur.BTC; if (!b) { el.innerHTML = '<h2>الان کجاییم؟</h2><div class="mut">داده نیست.</div>'; return; }
   const g = RG[b.regime];
   let h = '<h2>الان کجاییم؟ (بیت‌کوین)</h2><div class="big ' + g[1] + '">' + g[0] + '</div><div>' + g[2] + ' <b>' + fa(b.days_in) + ' روز</b> است (از ' + fa(b.since) + ').</div>';
-  h += '<div class="mut">فاصله از میانگین ۱۵۰ روزه: ' + pc(b.dist150, 1) + ' · قیمت: ' + nf(price) + ' دلار</div><div style="margin-top:8px"><b>' + g[3] + '</b></div><div class="coins">';
+  h += '<div class="mut">فاصله از میانگین ۱۵۰ روزه: ' + pc(b.dist150, 1) + ' · قیمت: <span id="px">' + nf(price) + '</span> دلار</div><div style="margin-top:8px"><b>' + g[3] + '</b></div><div class="coins">';
   for (const k of ['BTC', 'ETH', 'BNB', 'SUI']) { const x = cur[k]; if (!x) continue; const r = RG[x.regime]; h += '<div class="coin"><b>' + k + '</b><span class="' + r[1] + '">' + r[0] + '</span><br><span class="mut">' + fa(x.days_in) + ' روز</span></div>'; }
   el.innerHTML = h + '</div>';
 }
@@ -284,10 +291,12 @@ function render5() {
 }
 (async function () {
   try {
+    setInterval(async () => { try { const L = await livePrices(), e = document.getElementById('px'); if (L && L.BTC && e) { e.textContent = nf(L.BTC); document.getElementById('stamp').innerHTML = 'قیمت: ' + L.src + ' · ' + fa(new Date().toTimeString().slice(0, 5)); } } catch (x) { } }, 30000);
     const [oh, price, rg, h1, chj] = await Promise.all([getJSON('./ohlcv.json' + q), getJSON('./price.json' + q), getJSON('./regime.json' + q).catch(() => ({})), getJSON('./ohlcv1h.json' + q).catch(() => null), getJSON('./book.json' + q).catch(() => null)]);
     const S = buildSeries('BTC', oh, price, Math.floor(oh.fetched / 86400));
     let p = S.c[S.c.length - 1], pt = 'آخرین بستهٔ روزانه';
     if (h1) { const sy = (h1.data || []).find((x) => String(x.symbol).startsWith('BTCUSDT')), now = Math.floor(Date.now() / 1000), H = sy ? sy.history.filter((x) => x.t + 3600 <= now) : []; if (H.length) { p = H[H.length - 1].c; pt = 'آخرین ساعت'; } }
+    try { const L = await livePrices(); if (L && L.BTC) { p = L.BTC; pt = L.src; } } catch (e) { }
     const age = h1 && h1.fetched ? (Date.now() / 1000 - h1.fetched) / 3600 : NaN;
     document.getElementById('stamp').innerHTML = 'قیمت: ' + pt + (isFinite(age) ? ' · داده ' + fa(Math.floor(age)) + ' ساعت پیش گرفته شد' + (age > 6 ? ' <span class="warn">(قدیمی)</span>' : '') : '');
     card1(rg, p); card2(S, p); card4(chj);
