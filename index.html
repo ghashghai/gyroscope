@@ -28,23 +28,37 @@ a{color:var(--gold)}
 .wl{border:1px solid var(--line);border-radius:10px;margin:6px 0;background:#0b1220}.wl summary{display:flex;justify-content:space-between;gap:8px;padding:8px 10px;cursor:pointer;list-style:none}.wl summary span.n{direction:ltr}.wl .dt{padding:4px 10px 10px;font-size:13px}
 .tabs{display:flex;gap:6px;margin:6px 0}.tabs button{flex:1;background:#0b1220;color:var(--mut);border:1px solid var(--line);border-radius:10px;padding:6px 0;font-family:inherit;font-size:13px}.tabs button.on{color:var(--gold);border-color:var(--gold)}
 canvas{width:100%;display:block;background:#0b1220;border-radius:10px}.gr{display:flex;align-items:center;gap:4px;margin:4px 0;direction:ltr}.gr b{width:34px;font-size:12px}.gc{width:34px;height:30px;border-radius:7px;border:1px solid var(--line);display:flex;align-items:center;justify-content:center;font-size:11px;color:var(--mut);background:#0b1220}.gc.in{background:var(--amb);color:#111;border-color:var(--amb);font-weight:700}.gc.w{border-style:dashed}.gc.res{background:#16223a}.gc.on{border-color:var(--grn);color:var(--grn)}.lg{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12px;color:var(--mut);margin:6px 0}.lg i{display:inline-block;width:14px;height:3px;vertical-align:middle;margin-inline-end:4px}
+#hero{position:relative;height:350px;border-radius:16px;overflow:hidden;border:1px solid var(--line);background:#02040a;margin:8px 0 10px;touch-action:pan-y;user-select:none;-webkit-user-select:none}
+#hero canvas{position:absolute;inset:0;width:100%;height:100%;display:block;background:none;border-radius:0}
+#hero .st{position:absolute;top:8px;inset-inline:10px;display:flex;justify-content:space-between;font-size:12px;color:#9fb2cf;pointer-events:none;text-shadow:0 1px 3px #000}
+.rise{display:none;border:2px solid #2f9e6a;border-radius:14px;background:linear-gradient(#08140d,#060c08);padding:10px 14px;margin:10px 0;animation:rz 1.6s ease-in-out infinite}
+@keyframes rz{0%,100%{box-shadow:0 0 0 0 rgba(95,211,154,0)}50%{box-shadow:0 0 20px 2px rgba(95,211,154,.45)}}
+.rise b{color:var(--grn)}.rise .mut{margin-top:4px}
+details.sec{margin:16px 0}details.sec>summary{cursor:pointer;list-style:none;font-size:15px;font-weight:700;color:var(--gold);padding:8px 2px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between}
+details.sec>summary::after{content:'＋';color:var(--mut)}details.sec[open]>summary::after{content:'－'}
+.pri{font-size:11px;color:var(--mut);font-weight:400}
 </style>
 </head>
 <body>
 <div class="w">
 <h1>ژیروسکوپ</h1>
 <div class="sub" id="stamp">در حال خواندن داده…</div>
+<div id="hero"><canvas id="gl"></canvas><canvas id="fx"></canvas><div class="st"><span id="hs">آرامش</span><span>بکش و بچرخان</span></div></div>
 <div id="siren"></div>
-<div class="card" style="text-align:center"><a href="sim.html" style="font-size:16px;font-weight:700">مانور: قیمت را خودت بکش و ببین برنامه چه می‌کند ←</a></div>
-<div class="card" id="c1"><h2>۱ · الان کجاییم؟</h2><div class="mut">…</div></div>
-<div class="card" id="c2"><h2>۲ · مرز بعدی کجاست؟ (فیبوناچی)</h2><div class="mut">…</div></div>
-<div class="card" id="c4"><h2>۴ · قسمت آزمایش (کانال)</h2><div class="mut">…</div></div>
-<div class="card" id="c6"><h2>۶ · از روز شکست تا امروز (هوشمندی برنامه)</h2><div class="mut">…</div></div>
-<div class="card" id="c5"><h2>۵ · نمودار و حدها</h2><div class="mut">…</div></div>
-<div class="card"><h2>۳ · آژیر</h2><div class="mut">در آرامش پنهان است. بالای همین صفحه فقط وقتی خطر باشد روشن می‌شود. هیچ اعلانی به گوشی نمی‌فرستد.</div></div>
+<div class="rise" id="rise"></div>
+<div class="card" id="c1"><h2>الان کجاییم؟</h2><div class="mut">…</div></div>
+<details class="sec" open><summary><span>۲ · حساب (پول فرضی) <span class="pri">مهم</span></span></summary>
+<div class="card" id="c4"><h2>حسابداری سهم‌ها</h2><div class="mut">…</div></div></details>
+<details class="sec"><summary><span>۳ · نمودار و مرزها</span></summary>
+<div class="card" id="c5"><h2>نمودار و حدها</h2><div class="mut">…</div></div>
+<div class="card" id="c2"><h2>مرز بعدی (فیبوناچی)</h2><div class="mut">…</div></div></details>
+<details class="sec"><summary><span>۴ · آزمون برنامه</span></summary>
+<div class="card" id="c6"><h2>از روز شکست تا امروز</h2><div class="mut">…</div></div>
+<div class="card" style="text-align:center"><a href="sim.html" style="font-size:16px;font-weight:700">مانور: قیمت را خودت بکش ←</a></div></details>
 <div class="mut" style="margin:18px 0">برنامه فقط هشدار می‌دهد؛ اهرم و شورت ندارد. همهٔ عددها از داده‌ی واقعی خوانده می‌شوند. <a href="full.html">صفحهٔ کامل قبلی (رادار، دفتر، همه‌ی کارت‌ها)</a></div>
 </div>
-<script src="siren.js?v=29"></script>
+<script src="scene.js?v=30"></script>
+<script src="siren.js?v=30"></script>
 <script>
 'use strict';
 const q = '?t=' + Math.floor(Date.now() / 600000);
@@ -77,6 +91,7 @@ function sirenFlags(c) {
   }
   return { A, B, C };
 }
+const RISE = 0.15;   // آژیر سبز: آینهٔ آژیر C (افت ۷ روزه ۱۵٪) = رشد ۷ روزه ۱۵٪
 const VALVE = { STALE_H: 6, FALL24: -0.10, CALM_PTS: 3 };
 function priceDangerPts(c) {
   const n = c.length; if (n < 366) return 99;
@@ -95,6 +110,8 @@ function sirenAll(S, oh1) {
     if (F.B[i] && !why.some((w) => w.t === 'B')) why.push({ t: 'B', day, txt: 'تازه زیر میانگین ۱۵۰ روزه بسته شد (همان قانون خروج)' });
     if (F.C[i] && !why.some((w) => w.t === 'C')) why.push({ t: 'C', day, txt: 'افت ۷ روزه ' + pc(c[i] / c[i - 7] - 1) });
   }
+  const up = [];
+  for (let k = 0; k < 3; k++) { const i = n - 1 - k; if (i < 200) break; if (c[i] / c[i - 7] - 1 >= RISE) { up.push({ day: dstr(S.d[i] * 86400), g: c[i] / c[i - 7] - 1 }); break; } }
   let extra = '';
   if (oh1 && oh1.fetched) {
     const ageH = (now - oh1.fetched) / 3600;
@@ -105,19 +122,33 @@ function sirenAll(S, oh1) {
       if (f24 <= VALVE.FALL24 && pts < VALVE.CALM_PTS) { why.push({ t: 'D', day: '۲۴ ساعت اخیر', txt: 'سوپاپ — رادار غافلگیر شد: قیمت در ۲۴ ساعت ' + pc(f24) + ' افت کرد ولی رادار آرام بود.' }); extra = '<div>سوپاپ فرمان فروش نیست؛ در تاریخچه بعد از چنین افتی معمولاً بازگشت آمده. فقط می‌گوید رادار غافلگیر شد.</div>'; }
     }
   }
-  return { on: why.length > 0, why, extra };
+  return { on: why.length > 0, why, extra, up };
 }
+// ---- آژیر سبز (رشد): بی‌صدا، بدون اعلان ----
+function hsUpdate() { const t = document.getElementById('hs'); if (t) t.textContent = window.__red ? 'آژیر قرمز · افت' : window.__up ? 'آژیر سبز · رشد' : 'آرامش'; }
+if (window.Scene) { const sa = Scene.setAlert; Scene.setAlert = (on) => { window.__red = on; sa(on); hsUpdate(); }; }
+let riseDemo = /[?&]rise=test/.test(location.search), riseReal = [];
+function showRise(up) {
+  if (up) riseReal = up;
+  const L = riseDemo ? [{ day: 'آزمایشی', g: 0.18 }] : riseReal, on = L.length > 0, el = document.getElementById('rise');
+  el.style.display = on ? 'block' : 'none';
+  if (on) el.innerHTML = '<b>آژیر سبز · رشد</b> ' + (riseDemo ? '(آزمایشی؛ واقعی نیست)' : '') + '<div>قیمت بیت‌کوین در ۷ روز ' + pc(L[0].g) + ' شد (' + fa(L[0].day) + ').</div><div class="mut">پیش‌بینی نیست. در تاریخ، ۷ روز بعد از چنین روزهایی ۶۷٪ بار قیمت بالاتر بود (در روز عادی ۵۵٪؛ روزها هم‌پوشان‌اند). بی‌صدا است و اعلان نمی‌فرستد.</div>';
+  if (window.Scene && Scene.setUp) Scene.setUp(on);
+  window.__up = on; hsUpdate();
+  const b = document.getElementById('rzt'); if (b) b.classList.toggle('act', riseDemo);
+}
+(function () { const m = document.querySelector('.sn-mini'); if (!m) return; const b = document.createElement('button'); b.id = 'rzt'; b.textContent = 'آزمایش رشد'; b.onclick = () => { riseDemo = !riseDemo; showRise(); }; m.appendChild(b); })();
 // ---- متن ساده برای هر رژیم ----
 const RG = {
-  up: ['صعود', 'up', 'قیمت بالای میانگین ۱۵۰ و ۲۱ روزه است.', 'برنامه: تا ۴ قسمت وارد می‌شود، هفته‌ای یک قسمت.'],
+  up: ['صعود', 'up', 'قیمت بالای میانگین ۱۵۰ و ۲۱ روزه است.', 'برنامه: تا ۴ قسمت وارد می‌شود (و ۲ قسمت قوی اگر ۱۰٪ بالای میانگین ۱۵۰ باشد)، هر ۲ روز یکی.'],
   pullback: ['صعود با اصلاح', 'am', 'بالای میانگین ۱۵۰ روزه، ولی زیر میانگین ۲۱ روزه.', 'برنامه: قسمت‌های موجود را نگه می‌دارد؛ قسمت تازه وارد نمی‌شود.'],
   attempt: ['تلاش برای برگشت', 'am', 'هنوز زیر میانگین ۱۵۰ روزه، ولی بالای ۲۱ روزه.', 'برنامه: صبر. قسمتی وارد نمی‌شود تا بالای ۱۵۰ بسته شود.'],
   down: ['ریزشی', 'dn', 'قیمت زیر میانگین ۱۵۰ و ۲۱ روزه است.', 'برنامه: صبر. هیچ قسمتی وارد نمی‌شود؛ پول در هسته (USDT) می‌ماند.']
 };
 function card1(R, price) {
-  const el = document.getElementById('c1'), cur = R.current || {}, b = cur.BTC; if (!b) { el.innerHTML = '<h2>۱ · الان کجاییم؟</h2><div class="mut">داده نیست.</div>'; return; }
+  const el = document.getElementById('c1'), cur = R.current || {}, b = cur.BTC; if (!b) { el.innerHTML = '<h2>الان کجاییم؟</h2><div class="mut">داده نیست.</div>'; return; }
   const g = RG[b.regime];
-  let h = '<h2>۱ · الان کجاییم؟ (بیت‌کوین)</h2><div class="big ' + g[1] + '">' + g[0] + '</div><div>' + g[2] + ' <b>' + fa(b.days_in) + ' روز</b> است (از ' + fa(b.since) + ').</div>';
+  let h = '<h2>الان کجاییم؟ (بیت‌کوین)</h2><div class="big ' + g[1] + '">' + g[0] + '</div><div>' + g[2] + ' <b>' + fa(b.days_in) + ' روز</b> است (از ' + fa(b.since) + ').</div>';
   h += '<div class="mut">فاصله از میانگین ۱۵۰ روزه: ' + pc(b.dist150, 1) + ' · قیمت: ' + nf(price) + ' دلار</div><div style="margin-top:8px"><b>' + g[3] + '</b></div><div class="coins">';
   for (const k of ['BTC', 'ETH', 'BNB', 'SUI']) { const x = cur[k]; if (!x) continue; const r = RG[x.regime]; h += '<div class="coin"><b>' + k + '</b><span class="' + r[1] + '">' + r[0] + '</span><br><span class="mut">' + fa(x.days_in) + ' روز</span></div>'; }
   el.innerHTML = h + '</div>';
@@ -127,11 +158,11 @@ function card2(S, price) {
   let ia = 0; for (let i = 0; i < n; i++) if (c[i] > c[ia]) ia = i;
   const d0 = Date.UTC(2021, 10, 10) / 86400000; let il = -1;
   for (let i = 0; i < ia; i++) if (d[i] >= d0 && (il < 0 || c[i] < c[il])) il = i;
-  if (il < 0) { el.innerHTML = '<h2>۲ · مرز بعدی</h2><div class="mut">داده کافی نیست.</div>'; return; }
+  if (il < 0) { el.innerHTML = '<h2>مرز بعدی</h2><div class="mut">داده کافی نیست.</div>'; return; }
   const hi = c[ia], lo = c[il], R = [0.236, 0.382, 0.5, 0.618, 0.786];
   const lv = R.map((r) => ({ r, p: hi - r * (hi - lo) }));
   const below = lv.filter((x) => x.p < price).sort((a, b) => b.p - a.p)[0], above = lv.filter((x) => x.p >= price).sort((a, b) => a.p - b.p)[0];
-  let h = '<h2>۲ · مرز بعدی کجاست؟ (فیبوناچی)</h2>';
+  let h = '<h2>مرز بعدی کجاست؟ (فیبوناچی)</h2>';
   h += '<div>پایین‌تر: ' + (below ? '<b class="dn">' + nf(below.p) + '</b> (' + pc(below.p / price - 1, 1) + ')' : '—') + ' &nbsp; بالاتر: ' + (above ? '<b class="up">' + nf(above.p) + '</b> (' + pc(above.p / price - 1, 1) + ')' : '—') + '</div><table style="margin-top:8px">';
   const rows = lv.map((x) => ({ t: fa(x.r), p: x.p })); rows.push({ t: 'قیمت الان', p: price, cur: 1 }); rows.sort((a, b) => b.p - a.p);
   for (const x of rows) h += '<tr' + (x.cur ? ' class="cur"' : '') + '><td>' + (x.cur ? x.t : 'سطح ' + x.t) + '</td><td class="n">' + nf(x.p) + '</td><td class="n mut">' + (x.cur ? '' : pc(x.p / price - 1, 0)) + '</td></tr>';
@@ -140,10 +171,10 @@ function card2(S, price) {
   el.innerHTML = h;
 }
 function card4(B) {
-  const el = document.getElementById('c4'); if (!B || !B.coins) { el.innerHTML = '<h2>۴ · حسابداری سهم‌ها</h2><div class="mut">هنوز داده نیست.</div>'; return; }
+  const el = document.getElementById('c4'); if (!B || !B.coins) { el.innerHTML = '<h2>حسابداری سهم‌ها</h2><div class="mut">هنوز داده نیست.</div>'; return; }
   const usd0 = (x) => fa(Math.round(x).toLocaleString('en-US')) + '$', pp = (x) => fa((x * 100).toFixed(0)) + '٪';
   const eP = B.engaged / B.total, fP = B.free / B.total;
-  let h = '<h2>۴ · حسابداری سهم‌ها (پول فرضی ' + usd0(B.capital) + '، شروع ' + fa(B.start) + ')</h2>';
+  let h = '<h2>حسابداری سهم‌ها (پول فرضی ' + usd0(B.capital) + '، شروع ' + fa(B.start) + ')</h2>';
   h += '<div class="big">' + usd0(B.total) + ' <span class="mut">(' + (B.pnl_pct >= 0 ? '+' : '−') + fa(Math.abs(B.pnl_pct * 100).toFixed(1)).replace('.', '٫') + '٪ از شروع)</span></div>';
   h += '<div style="display:flex;height:16px;border-radius:8px;overflow:hidden;margin:8px 0;background:#0b1220"><div style="width:' + (eP * 100) + '%;background:var(--amb)"></div><div style="width:' + (fP * 100) + '%;background:#2b3b57"></div></div>';
   h += '<div><b class="am">درگیر: ' + usd0(B.engaged) + ' (' + pp(eP) + ')</b> &nbsp; <b>غیر درگیر: ' + usd0(B.free) + ' (' + pp(fP) + ')</b></div>';
@@ -212,7 +243,7 @@ function renderGrid() {
     '<div class="lg"><span><span class="gc in" style="display:inline-flex;width:18px;height:14px"></span> در معامله</span><span><span class="gc w" style="display:inline-flex;width:18px;height:14px"></span> منتظر حد (ر = روند، ک = کانال)</span><span><span class="gc res" style="display:inline-flex;width:18px;height:14px"></span> ذخیره (ذ)</span></div><div class="mut" style="font-size:12px">هر قسمت حدود ' + fa(Math.round(part)) + ' دلار است. «منتظر حد» یعنی قسمت آماده است ولی قیمت هنوز به حد ورودش نرسیده.</div>';
 }
 function card6() {
-  const el = document.getElementById('c6'); if (!C5) return; let h = '<h2>۶ · از روز شکست تا امروز (هوشمندی برنامه)</h2>', rows = '', any = false;
+  const el = document.getElementById('c6'); if (!C5) return; let h = '<h2>از روز شکست تا امروز (هوشمندی برنامه)</h2>', rows = '', any = false;
   for (const k of ['BTC', 'ETH', 'BNB', 'SUI']) {
     const S = C5.S[k]; if (!S) continue; const c = S.c, d = S.d, n = c.length, s = smaArr(c, 150); let b = -1;
     for (let i = n - 1; i > 150; i--) { if (c[i] < s[i] && c[i - 1] >= s[i - 1]) { b = i; break; } if (c[i] >= s[i] && i < n - 1) break; }
@@ -228,7 +259,7 @@ function render5() {
   const el = document.getElementById('c5'), S = C5.S[curCoin]; if (!S) return;
   const row = (C5.B && C5.B.coins || []).find((r) => r.coin === curCoin), c = S.c, n = c.length, p = c[n - 1], s150 = smaArr(c, 150)[n - 1], s21 = smaArr(c, 21)[n - 1];
   const fib = fibLv(S), part = C5.B ? C5.B.capital * 2 / 3 / 4 / 7 : 0, need = Math.max(s150, s21), chRow = row || {};
-  let h = '<h2>۵ · نمودار و حدها</h2><div class="tabs">' + ['BTC', 'ETH', 'BNB', 'SUI'].map((k) => '<button data-k="' + k + '" class="' + (k === curCoin ? 'on' : '') + '">' + k + '</button>').join('') + '</div><canvas id="cv"></canvas>';
+  let h = '<h2>نمودار و حدها</h2><div class="tabs">' + ['BTC', 'ETH', 'BNB', 'SUI'].map((k) => '<button data-k="' + k + '" class="' + (k === curCoin ? 'on' : '') + '">' + k + '</button>').join('') + '</div><canvas id="cv"></canvas>';
   h += '<div class="lg"><span><i style="background:#e6edf7"></i>قیمت (بستهٔ روزانه)</span><span><i style="background:#5aa9ff"></i>میانگین ۱۵۰ روزه</span><span><i style="background:#8ea0bb"></i>میانگین ۲۱ روزه</span><span><i style="background:#e8c46a"></i>فیبوناچی</span><span><i style="background:#5fd39a"></i>کانال (وقتی روشن است)</span></div>';
   h += '<table><tr><td>قیمت الان</td><td class="n">' + nf(p) + '</td></tr>';
   h += '<tr><td>حد ورود روند (باید بالای هر دو میانگین ببندد)</td><td class="n">' + (p >= need ? '<span class="up">باز</span>' : nf(need) + ' (' + pc(need / p - 1, 1) + ')') + '</td></tr>';
@@ -255,9 +286,9 @@ function render5() {
     document.getElementById('stamp').innerHTML = 'قیمت: ' + pt + (isFinite(age) ? ' · داده ' + fa(Math.floor(age)) + ' ساعت پیش گرفته شد' + (age > 6 ? ' <span class="warn">(قدیمی)</span>' : '') : '');
     card1(rg, p); card2(S, p); card4(chj);
     { const td = Math.floor(oh.fetched / 86400), all = {}; for (const k of ['BTC', 'ETH', 'BNB', 'SUI']) { try { const s = buildSeries(k, oh, price, td); if (s && s.c.length > 200) all[k] = s; } catch (e) { } } C5 = { S: all, B: chj }; render5(); renderGrid(); card6(); window.addEventListener('resize', render5); }
-    const upd = () => window.Siren && Siren.update(sirenAll(S, h1));
-    upd();
-    setInterval(async () => { try { const h = await getJSON('./ohlcv1h.json?t=' + Date.now()); if (window.Siren) Siren.update(sirenAll(S, h)); } catch (e) { } }, 900000);
+    const upd = (h) => { const r = sirenAll(S, h); window.Siren && Siren.update(r); showRise(r.up); };
+    upd(h1);
+    setInterval(async () => { try { const h = await getJSON('./ohlcv1h.json?t=' + Date.now()); upd(h); } catch (e) { } }, 900000);
   } catch (e) { document.getElementById('stamp').innerHTML = '<span class="warn">خطا در خواندن داده: ' + e.message + '</span>'; }
 })();
 </script>

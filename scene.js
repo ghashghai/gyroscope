@@ -1,5 +1,7 @@
-/* Gyroscope scene: deep-space phosphor nebula (WebGL) + gold armillary gyroscope + quartz crystals (canvas 2D).
-   No libraries. Falls back to a CSS gradient if WebGL is missing. window.Scene.setAlert(bool) tints the scene red. */
+/* Gyroscope scene: deep-space nebula (WebGL) + gold armillary gyroscope + galactic fountains in perspective (canvas 2D).
+   Two beacons sit on the model's poles: green on top (rise siren), red at the bottom (fall siren).
+   No libraries. Falls back to a CSS gradient if WebGL is missing.
+   window.Scene.setAlert(bool) = red/fall siren, window.Scene.setUp(bool) = green/rise siren (red wins if both). */
 (function () {
   'use strict';
   const hero = document.getElementById('hero'); if (!hero) return;
@@ -12,7 +14,7 @@
   let LV = 0, forced = false;
   try { const s = JSON.parse(localStorage.getItem('gyroQ') || 'null'); if (s && s.lv >= 0 && s.lv <= 3 && Date.now() - s.t < 3 * 864e5) LV = s.lv | 0; } catch (e) { }
   try { const m = /[?&]q=([0-3])(?!\d)/.exec(location.search); if (m) { LV = +m[1]; forced = true; } } catch (e) { }
-  let W = 360, H = 320, alertT = 0, alertK = 0, yaw = 0.5, pitch = -0.32, vy = 0, vp = 0, drag = false, px = 0, py = 0, visible = true;
+  let W = 360, H = 320, alertT = 0, alertK = 0, upT = 0, upK = 0, yaw = 0.5, pitch = -0.32, vy = 0, vp = 0, drag = false, px = 0, py = 0, visible = true;
   const T0 = Math.random() * 1000;
 
   /* ---------- nebula shader ---------- */
@@ -22,7 +24,7 @@ precision highp float;
 #else
 precision mediump float;
 #endif
-uniform vec2 uRes; uniform float uTime; uniform float uAlert; uniform vec2 uCam;
+uniform vec2 uRes; uniform float uTime; uniform float uAlert; uniform float uUp; uniform vec2 uCam;
 float hash(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return fract(p.x*p.y); }
 float noise(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.0-2.0*f);
   return mix(mix(hash(i),hash(i+vec2(1.,0.)),f.x), mix(hash(i+vec2(0.,1.)),hash(i+vec2(1.,1.)),f.x), f.y); }
@@ -66,17 +68,14 @@ void main(){
   for(int s=0;s<3;s++){ float sc=70.*pow(1.7,float(s)); vec2 cp=uv*sc+float(s)*17.3; vec2 ci=floor(cp), cf=fract(cp)-.5;
     float h=hash(ci); st+=step(.986,h)*smoothstep(.32,.0,length(cf))*(.35+.65*h)*(.6+.4*sin(t*(1.+h*3.)+h*40.)); }
   col+=vec3(.7,.85,1.)*st*.8*(1.-dens*.92);
-  // crystal glints
-  vec2 gp=uv*125.; vec2 gi=floor(gp), gf=fract(gp)-.5; float gh=hash(gi+3.7);
-  float tw=step(.982,gh)*smoothstep(.5,.0,length(gf))*(.5+.5*sin(t*(2.+gh*4.)+gh*50.));
-  col+=vec3(.8,1.,1.)*tw*(.15+rock*1.6+silk*sm*2.);
   col=mix(col,col*vec3(1.4,.42,.42)+vec3(.05,0.,0.),uAlert*.55*(.65+.35*sin(t*6.)));
+  col=mix(col,col*vec3(.55,1.35,.7)+vec3(0.,.035,.01),uUp*.5);
   col*=1.-.6*dot(uv*.8,uv*.8);
   col=1.-exp(-col*1.35); col=pow(col,vec3(.92));
   col+=(hash(gl_FragCoord.xy+t)-.5)/255.;
   gl_FragColor=vec4(col,1.);
 }`;
-  let gl = null, uRes, uTime, uAlert, uCam;
+  let gl = null, uRes, uTime, uAlert, uUp, uCam;
   try { gl = cg.getContext('webgl', { antialias: false, alpha: false, powerPreference: 'low-power' }); } catch (e) { gl = null; }
   if (gl) {
     const sh = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) { console.warn(gl.getShaderInfoLog(s)); return null; } return s; };
@@ -87,7 +86,7 @@ void main(){
         gl.useProgram(pr);
         const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
         const loc = gl.getAttribLocation(pr, 'p'); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
-        uRes = gl.getUniformLocation(pr, 'uRes'); uTime = gl.getUniformLocation(pr, 'uTime'); uAlert = gl.getUniformLocation(pr, 'uAlert'); uCam = gl.getUniformLocation(pr, 'uCam');
+        uRes = gl.getUniformLocation(pr, 'uRes'); uTime = gl.getUniformLocation(pr, 'uTime'); uAlert = gl.getUniformLocation(pr, 'uAlert'); uUp = gl.getUniformLocation(pr, 'uUp'); uCam = gl.getUniformLocation(pr, 'uCam');
       } else { console.warn(gl.getProgramInfoLog(pr)); gl = null; }
     } else gl = null;
   }
@@ -102,7 +101,7 @@ void main(){
   const mv = (M, v) => [M[0] * v[0] + M[1] * v[1] + M[2] * v[2], M[3] * v[0] + M[4] * v[1] + M[5] * v[2], M[6] * v[0] + M[7] * v[1] + M[8] * v[2]];
   const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
   const LIGHT = (() => { const l = [-.45, .6, .66], n = Math.hypot(l[0], l[1], l[2]); return [l[0] / n, l[1] / n, l[2] / n]; })();
-  const D = 4.4;
+  const D = 3.5;   // camera distance: nearer camera = stronger perspective
   let U = 100, CX = 180, CY = 160;
   const proj = (v) => { const k = D * U / (D - v[2]); return { x: CX + v[0] * k, y: CY - v[1] * k, z: v[2], k: k / D }; };
 
@@ -116,6 +115,7 @@ void main(){
     g += 255 * .15 * up; r += 110 * .08 * up; b += 140 * .08 * up;
     r += 255 * spec * .8; g += 255 * spec * .8; b += 255 * spec * .8;
     const a = alertK * .38; r = r * (1 - a) + 255 * a; g = g * (1 - a) + 70 * a; b = b * (1 - a) + 60 * a;
+    const u = upK * .3; r = r * (1 - u) + 90 * u; g = g * (1 - u) + 255 * u; b = b * (1 - u) + 150 * u;
     const fade = clamp(.62 + .32 * z, .38, 1);
     r = r * fade + 4 * (1 - fade); g = g * fade + 10 * (1 - fade); b = b * fade + 30 * (1 - fade);
     return 'rgb(' + (clamp(r, 0, 255) | 0) + ',' + (clamp(g, 0, 255) | 0) + ',' + (clamp(b, 0, 255) | 0) + ')';
@@ -164,7 +164,7 @@ void main(){
         fx.lineCap = 'butt'; fx.strokeStyle = it.col; fx.lineWidth = it.w; fx.beginPath(); fx.moveTo(it.x1, it.y1); fx.lineTo(it.x2, it.y2); fx.stroke(); break;
       case 3: {
         const g = fx.createRadialGradient(it.x - it.r * .35, it.y - it.r * .4, it.r * .1, it.x, it.y, it.r);
-        const a = alertK; g.addColorStop(0, '#fff6d0'); g.addColorStop(.35, a > .5 ? '#ff8a7a' : '#e2b650'); g.addColorStop(1, '#3a2508');
+        const a = alertK; g.addColorStop(0, '#fff6d0'); g.addColorStop(.35, a > .5 ? '#ff8a7a' : upK > .5 ? '#9affc0' : '#e2b650'); g.addColorStop(1, '#3a2508');
         fx.fillStyle = g; fx.beginPath(); fx.arc(it.x, it.y, it.r, 0, 2 * PI); fx.fill(); break;
       }
       case 4: {
@@ -181,61 +181,70 @@ void main(){
         fx.strokeStyle = it.col; fx.lineWidth = Math.max(2, it.rad * U * .08); fx.lineJoin = 'round';
         fx.beginPath(); fx.moveTo(pts[0].x, pts[0].y); for (let i = 1; i < pts.length; i++) fx.lineTo(pts[i].x, pts[i].y); fx.closePath(); fx.stroke();
         // phosphor edge light
-        fx.strokeStyle = alertK > .5 ? 'rgba(255,120,100,.5)' : 'rgba(120,230,255,.45)'; fx.lineWidth = 1;
+        fx.strokeStyle = alertK > .5 ? 'rgba(255,120,100,.5)' : upK > .5 ? 'rgba(120,255,170,.5)' : 'rgba(120,230,255,.45)'; fx.lineWidth = 1;
         fx.beginPath(); fx.moveTo(pts[0].x, pts[0].y); for (let i = 1; i < pts.length; i++) fx.lineTo(pts[i].x, pts[i].y); fx.closePath(); fx.stroke();
       }
     }
   }
 
-  /* ---------- quartz crystals, silk filaments, dust ---------- */
-  const CR = []; for (let i = 0; i < 9; i++) CR.push({ a: Math.random() * 2 * PI, sp: (.05 + Math.random() * .07) * (Math.random() < .5 ? -1 : 1), rx: 1.35 + Math.random() * 1.2, ry: .5 + Math.random() * .9, rz: 1.2 + Math.random() * 1.1, ph: Math.random() * 6, s: .1 + Math.random() * .17, w: [Math.random() * .6 + .1, Math.random() * .6 + .1, Math.random() * .5], g: Math.random() < .35 });
-  const DUST = []; for (let i = 0; i < 70; i++) DUST.push({ r: 1.15 + Math.random() * .9, a: Math.random() * 2 * PI, sp: (.06 + Math.random() * .16) * (Math.random() < .5 ? -1 : 1), inc: Math.random() * PI, tw: Math.random() * 9, g: Math.random() < .3 });
-  const HEX = []; for (let k = 0; k < 6; k++) HEX.push(k * PI / 3);
-  function crystal(c, t, V) {
-    const M = mm(V, mm(Rx(t * c.w[0] + c.ph), mm(Ry(t * c.w[1]), Rz(t * c.w[2])))), S = c.s * U * 2.2;
-    const a = c.a + t * c.sp, pos = [cos(a) * c.rx, sin(a * 1.3 + c.ph) * c.ry, sin(a) * c.rz];
-    const verts = [], P = (x, y, z) => { const v = mv(M, [x, y, z]); const w = [pos[0] + v[0] * c.s * 2.2, pos[1] + v[1] * c.s * 2.2, pos[2] + v[2] * c.s * 2.2]; return w; };
-    const top = P(0, 1, 0), bot = P(0, -1, 0), tr = HEX.map((h) => P(.38 * cos(h), .55, .38 * sin(h))), br = HEX.map((h) => P(.38 * cos(h), -.55, .38 * sin(h)));
-    const faces = [];
-    for (let k = 0; k < 6; k++) { const k2 = (k + 1) % 6; faces.push([tr[k], tr[k2], br[k2], br[k]], [top, tr[k2], tr[k]], [bot, br[k], br[k2]]); }
-    const col = c.g ? [120, 255, 160] : [110, 215, 255], zc = pos[2];
-    const out = faces.map((f) => { const pp = f.map(proj); let n = [0, 0, 0]; { const ax = f[1][0] - f[0][0], ay = f[1][1] - f[0][1], az = f[1][2] - f[0][2], bx = f[2][0] - f[0][0], by = f[2][1] - f[0][1], bz = f[2][2] - f[0][2]; n = [ay * bz - az * by, az * bx - ax * bz, ax * by - ay * bx]; const l = Math.hypot(n[0], n[1], n[2]) || 1; n = [n[0] / l, n[1] / l, n[2] / l]; }
-      return { pp, n, z: pp.reduce((s, q) => s + q.z, 0) / pp.length }; }).sort((a1, b1) => a1.z - b1.z);
-    fx.globalCompositeOperation = 'lighter';
-    for (const f of out) {
-      const d = Math.abs(f.n[0] * LIGHT[0] + f.n[1] * LIGHT[1] + f.n[2] * LIGHT[2]), sp = Math.pow(d, 14);
-      const tw = .5 + .5 * Math.sin(t * 1.3 + c.ph * 3 + f.z * 9), al = .05 + .13 * d + .55 * sp * tw;
-      const cc = alertK > .5 ? [255, 110, 100] : col;
-      fx.fillStyle = 'rgba(' + cc[0] + ',' + cc[1] + ',' + cc[2] + ',' + al.toFixed(3) + ')';
-      fx.beginPath(); fx.moveTo(f.pp[0].x, f.pp[0].y); for (let i = 1; i < f.pp.length; i++) fx.lineTo(f.pp[i].x, f.pp[i].y); fx.closePath(); fx.fill();
-      fx.strokeStyle = 'rgba(225,255,255,' + (.16 + .5 * sp * tw + .1 * d).toFixed(3) + ')'; fx.lineWidth = .8; fx.stroke();
-    }
-    fx.globalCompositeOperation = 'source-over';
-    return zc;
+  /* ---------- galactic fountains (perspective particle streams) + spiral disc + beacons ---------- */
+  const rnd = (() => { let q = 11; return () => (q = (q * 16807) % 2147483647) / 2147483647; })();
+  const NJ = 5, JP = 44, ND = 170;
+  const JET = []; for (let j = 0; j < NJ; j++) { const p = []; for (let i = 0; i < JP; i++) p.push({ ph: i / JP, sj: rnd() * 2 - 1, sk: rnd() * 2 - 1, g: rnd() < .35, sz: .8 + rnd() * 1.4 }); JET.push({ a: j * 2 * PI / NJ + .4, R: 2.35 + rnd() * .5, sp: 1.4 + rnd() * .6, p }); }
+  const DISC = []; for (let i = 0; i < ND; i++) { const u = Math.pow(i / ND, .7); DISC.push({ arm: i % 2, u, j: rnd() * 2 - 1, j2: rnd() * 2 - 1, g: rnd() < .4, sz: .7 + rnd() * 1.2, tw: rnd() * 9 }); }
+  const PT = [];
+  function tint(base) {     // blend base colour toward red (fall) / green (rise)
+    let r = base[0], g = base[1], b = base[2];
+    if (alertK > .01) { r += (255 - r) * alertK * .85; g += (95 - g) * alertK * .85; b += (85 - b) * alertK * .85; }
+    else if (upK > .01) { r += (95 - r) * upK * .7; g += (255 - g) * upK * .7; b += (150 - b) * upK * .7; }
+    return [r | 0, g | 0, b | 0];
   }
-  function silk(t) {
-    fx.globalCompositeOperation = 'lighter'; fx.lineWidth = .8;
-    for (let b = 0; b < 5; b++) for (let s = 0; s < 4; s++) {
-      const ph = t * (.12 + b * .02) + b * 1.7, o = s * 2.4, y0 = H * (.18 + b * .16) + Math.sin(ph) * 18;
-      fx.strokeStyle = 'rgba(' + (b % 2 ? '170,255,215' : '175,225,255') + ',' + (.05 + .07 * (.5 + .5 * Math.sin(t * 1.4 + s + b))).toFixed(3) + ')';
-      fx.beginPath(); fx.moveTo(-10, y0 + o); fx.bezierCurveTo(W * .3, y0 - 50 + Math.sin(ph * 1.3) * 30 + o, W * .6, y0 + 60 + Math.cos(ph) * 30 + o, W + 10, y0 - 10 + o); fx.stroke();
-    }
+  function collect(t, V) {
+    PT.length = 0; const nj = LV >= 3 ? 3 : NJ, jp = LV >= 2 ? 26 : JP, nd = LV >= 3 ? 70 : LV >= 2 ? 110 : ND;
+    for (let j = 0; j < nj; j++) { const J = JET[j];
+      for (let i = 0; i < jp; i++) { const q = J.p[i], tau = (q.ph + t * .045 * J.sp / 1.6) % 1;
+        const at = (tt2) => { const r = (J.R * (1 - .86 * tt2)) + q.sj * .1, th = J.a + tt2 * 1.9 + t * .05, y = -1.5 + 3.3 * 4 * tt2 * (1 - tt2) + q.sk * .08 * (1 - tt2); return mv(V, [r * cos(th), y, r * sin(th)]); };
+        const v = at(tau), v0 = at(Math.max(0, tau - .022)), P = proj(v), P0 = proj(v0), env = Math.pow(sin(PI * tau), .8);
+        PT.push({ x: P.x, y: P.y, x0: P0.x, y0: P0.y, z: v[2], a: env * (.35 + .5 * (v[2] + 3) / 6), s: q.sz * P.k / U * D * 1.1, c: q.g ? [120, 255, 170] : [130, 205, 255], line: 1 }); } }
+    for (let i = 0; i < nd; i++) { const d = DISC[i], rr = 1.35 + d.u * 2.6, th = d.arm * PI + d.u * 5.4 + t * .06 + d.j * .22, y = d.j2 * .06 * rr;
+      const v = mv(V, [rr * cos(th), y, rr * sin(th)]), P = proj(v), tw = .6 + .4 * sin(t * 1.6 + d.tw);
+      PT.push({ x: P.x, y: P.y, z: v[2], a: (.25 + .5 * (1 - d.u * .6)) * tw * (.4 + .6 * (v[2] + 4) / 8), s: d.sz * P.k / U * D * 1.1, c: d.g ? [140, 255, 190] : [175, 215, 255], line: 0 }); }
+  }
+  function paintPts(front) {
+    fx.globalCompositeOperation = 'lighter';
+    for (const p of PT) { if ((p.z >= 0) !== front) continue; const c = tint(p.c), al = clamp(p.a, 0, 1).toFixed(3);
+      if (p.line) { fx.strokeStyle = 'rgba(' + c[0] + ',' + c[1] + ',' + c[2] + ',' + (al * .55).toFixed(3) + ')'; fx.lineWidth = Math.max(.6, p.s * .9); fx.lineCap = 'round'; fx.beginPath(); fx.moveTo(p.x0, p.y0); fx.lineTo(p.x, p.y); fx.stroke(); }
+      fx.fillStyle = 'rgba(' + c[0] + ',' + c[1] + ',' + c[2] + ',' + al + ')'; const s = Math.max(1, p.s * 1.5); fx.fillRect(p.x - s / 2, p.y - s / 2, s, s); }
     fx.globalCompositeOperation = 'source-over';
+  }
+  /* beacon on a pole: top = green (rise), bottom = red (fall). off = dim lens; on = glow + light shaft */
+  function beacon(V, y, col, K, t, label) {
+    const P = proj(mv(V, [0, y, 0])), dir = y > 0 ? -1 : 1, pul = K * (.65 + .35 * sin(t * 5.5)), R0 = U * .085;
+    fx.globalCompositeOperation = 'lighter';
+    if (K > .02) {
+      const L = U * (.9 + .5 * K), g2 = fx.createLinearGradient(P.x, P.y, P.x, P.y + dir * L);
+      g2.addColorStop(0, 'rgba(' + col + ',' + (.5 * pul).toFixed(3) + ')'); g2.addColorStop(1, 'rgba(' + col + ',0)');
+      fx.fillStyle = g2; fx.beginPath(); fx.moveTo(P.x - R0 * .7, P.y); fx.lineTo(P.x + R0 * .7, P.y); fx.lineTo(P.x + R0 * 3.2, P.y + dir * L); fx.lineTo(P.x - R0 * 3.2, P.y + dir * L); fx.closePath(); fx.fill();
+    }
+    const gr = R0 * (2.2 + 5 * K * (.8 + .2 * sin(t * 5.5))), g = fx.createRadialGradient(P.x, P.y, 0, P.x, P.y, gr);
+    g.addColorStop(0, 'rgba(' + col + ',' + (.18 + .75 * pul).toFixed(3) + ')'); g.addColorStop(1, 'rgba(' + col + ',0)'); fx.fillStyle = g; fx.beginPath(); fx.arc(P.x, P.y, gr, 0, 2 * PI); fx.fill();
+    fx.globalCompositeOperation = 'source-over';
+    fx.fillStyle = K > .3 ? 'rgb(' + col + ')' : 'rgba(' + col + ',.35)'; fx.beginPath(); fx.arc(P.x, P.y, R0, 0, 2 * PI); fx.fill();
+    fx.strokeStyle = 'rgba(255,240,200,.7)'; fx.lineWidth = 1; fx.beginPath(); fx.arc(P.x, P.y, R0 * 1.35, 0, 2 * PI); fx.stroke();
+    fx.fillStyle = 'rgba(' + col + ',' + (.55 + .4 * K).toFixed(2) + ')'; fx.font = '600 11px Tahoma,sans-serif'; fx.direction = 'rtl'; fx.textAlign = 'left'; fx.textBaseline = 'middle'; fx.fillText(label, P.x + R0 * 2.2, P.y);
   }
 
   function drawScene(t) {
     fx.clearRect(0, 0, W, H);
-    U = Math.min(W, H) * .29; CX = W / 2; CY = H / 2 + 4;
+    U = Math.min(W, H) * .255; CX = W / 2; CY = H / 2 + 4;
     const V = mm(Rx(pitch), Ry(yaw));
     // halo behind the gyroscope
     fx.globalCompositeOperation = 'lighter';
     let g = fx.createRadialGradient(CX, CY, U * .2, CX, CY, U * 2.1);
-    g.addColorStop(0, alertK > .5 ? 'rgba(255,70,60,.20)' : 'rgba(70,170,255,.20)'); g.addColorStop(.5, alertK > .5 ? 'rgba(255,60,50,.07)' : 'rgba(60,255,160,.06)'); g.addColorStop(1, 'rgba(0,0,0,0)');
+    g.addColorStop(0, alertK > .5 ? 'rgba(255,70,60,.20)' : upK > .5 ? 'rgba(60,255,150,.20)' : 'rgba(70,170,255,.20)'); g.addColorStop(.5, alertK > .5 ? 'rgba(255,60,50,.07)' : upK > .5 ? 'rgba(60,255,150,.07)' : 'rgba(60,255,160,.06)'); g.addColorStop(1, 'rgba(0,0,0,0)');
     fx.fillStyle = g; fx.fillRect(0, 0, W, H);
     fx.globalCompositeOperation = 'source-over';
-    if (LV < 2) silk(t);
-    const near = [], nCr = LV >= 3 ? 4 : LV >= 2 ? 6 : CR.length;
-    for (let ci = 0; ci < nCr; ci++) { const c = CR[ci]; const zc = Math.sin(c.a + t * c.sp) * c.rz; if (zc < 0) crystal(c, t, V); else near.push(c); }
+    collect(t, V); paintPts(false);
     // gimbals: outer (spins about Y) -> middle (about its X) -> inner (about its Y) -> rotor (about X)
     const a1 = t * .28, a2 = .75 * sin(t * .37) + .25, a3 = .65 * sin(t * .29 + 1.3), a4 = t * 7.5;
     const F1 = mm(V, Ry(a1)), F2 = mm(F1, Rx(a2)), F3 = mm(F2, Ry(a3));
@@ -248,17 +257,8 @@ void main(){
     rotor(F3, a4, .4);
     items.sort((p, q) => p.z - q.z);
     for (const it of items) drawItem(it);
-    // dust of quartz
-    fx.globalCompositeOperation = 'lighter';
-    const nD = LV >= 2 ? 30 : DUST.length;
-    for (let di = 0; di < nD; di++) {
-      const d = DUST[di];
-      const a = d.a + t * d.sp, v = mv(V, [d.r * cos(a), d.r * sin(a) * sin(d.inc), d.r * sin(a) * cos(d.inc)]), P = proj(v), tw = .5 + .5 * sin(t * 2 + d.tw);
-      fx.fillStyle = alertK > .5 ? 'rgba(255,130,120,' + (.2 + .6 * tw).toFixed(2) + ')' : d.g ? 'rgba(130,255,170,' + (.2 + .6 * tw).toFixed(2) + ')' : 'rgba(190,235,255,' + (.2 + .6 * tw).toFixed(2) + ')';
-      fx.fillRect(P.x, P.y, 1.3 + (v[2] > 0 ? .8 : 0), 1.3 + (v[2] > 0 ? .8 : 0));
-    }
-    fx.globalCompositeOperation = 'source-over';
-    for (const c of near) crystal(c, t, V);
+    paintPts(true);
+    beacon(V, 1.34, '90,255,160', upK, t, 'رشد'); beacon(V, -1.34, '255,70,60', alertK, t, 'افت');
     if (alertK > .02) { fx.fillStyle = 'rgba(255,40,30,' + (.07 * alertK * (.5 + .5 * sin(t * 6))).toFixed(3) + ')'; fx.fillRect(0, 0, W, H); }
   }
 
@@ -292,9 +292,9 @@ void main(){
       }
     }
     const dt = Math.min(.05, (now - last) / 1000); last = now; tt += dt * (reduce ? .3 : 1);
-    alertK += (alertT - alertK) * Math.min(1, dt * 2.5);
+    alertK += (alertT - alertK) * Math.min(1, dt * 2.5); upK += ((alertT ? 0 : upT) - upK) * Math.min(1, dt * 2.5);
     if (!drag) { yaw += vy * dt; pitch = clamp(pitch + vp * dt, -1.2, 1.2); vy *= .94; vp *= .94; yaw += dt * .05; }
-    if (gl) { gl.uniform2f(uRes, cg.width, cg.height); gl.uniform1f(uTime, T0 + tt); gl.uniform1f(uAlert, alertK); gl.uniform2f(uCam, yaw * .5, pitch * .5); gl.drawArrays(gl.TRIANGLES, 0, 3); }
+    if (gl) { gl.uniform2f(uRes, cg.width, cg.height); gl.uniform1f(uTime, T0 + tt); gl.uniform1f(uAlert, alertK); gl.uniform1f(uUp, upK); gl.uniform2f(uCam, yaw * .5, pitch * .5); gl.drawArrays(gl.TRIANGLES, 0, 3); }
     drawScene(T0 + tt);
   }
   hero.addEventListener('pointerdown', (e) => { drag = true; px = e.clientX; py = e.clientY; try { hero.setPointerCapture(e.pointerId); } catch (_) { } });
@@ -302,5 +302,5 @@ void main(){
   const up = () => { drag = false; }; hero.addEventListener('pointerup', up); hero.addEventListener('pointercancel', up);
   if ('IntersectionObserver' in window) new IntersectionObserver((es) => { visible = es[0].isIntersecting; }).observe(hero);
   window.addEventListener('resize', resize); resize(); requestAnimationFrame(frame);
-  window.Scene = { setAlert(on) { alertT = on ? 1 : 0; }, quality() { return LV; } };
+  window.Scene = { setAlert(on) { alertT = on ? 1 : 0; }, setUp(on) { upT = on ? 1 : 0; }, quality() { return LV; } };
 })();
