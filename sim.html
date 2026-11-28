@@ -14,6 +14,7 @@ h1{font-size:19px;margin:4px 0;color:var(--gold)}
 .mut{color:var(--mut);font-size:13px}.warn{color:var(--amb);font-size:12px}
 .up{color:var(--grn)}.dn{color:var(--red)}.am{color:var(--amb)}
 #top .tt{font-size:26px;font-weight:700;margin:0}#top .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px;font-size:12.5px}#top .row span{background:#0b1220;border:1px solid var(--line);border-radius:8px;padding:2px 8px}.sir{margin-top:10px;border:2px solid var(--line);border-radius:12px;padding:8px 10px}.sir.r{border-color:#ff3b30;background:#1c0908;animation:sr 1.1s ease-in-out infinite}.sir.g{border-color:#2f9e6a;background:#08140d;animation:sg 1.6s ease-in-out infinite}@keyframes sr{50%{box-shadow:0 0 18px 2px rgba(255,59,48,.5)}}@keyframes sg{50%{box-shadow:0 0 16px 2px rgba(95,211,154,.45)}}.lamps{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}.lamps i{font-style:normal;font-size:12px;padding:1px 8px;border-radius:10px;border:1px solid var(--line);color:var(--mut)}.lamps i.r{background:#ff3b30;color:#fff;border-color:#ff3b30}.lamps i.g{background:#2f9e6a;color:#fff;border-color:#2f9e6a}.btns button.on{border-color:var(--gold);color:var(--gold)}
+table.slots{width:100%;border-collapse:collapse;margin-top:6px;font-size:13px}table.slots td{padding:3px 4px;border-bottom:1px solid var(--line)}
 canvas{width:100%;display:block;background:#0b1220;border-radius:10px;touch-action:none}
 .btns{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
 .btns button{background:#0b1220;color:var(--tx);border:1px solid var(--line);border-radius:10px;padding:6px 10px;font-family:inherit;font-size:13px}
@@ -118,13 +119,13 @@ function fill(pool, c, tr, coin, eng, i) {
   pool.pend = null;
 }
 // خشاب پر: یک قسمت از همان اول با ارز پر شده. بازار تکلیفش را معلوم می‌کند:
-// سود → نگه دار (اگر یک بار ≥۱۰٪ سود کرد، دیگر نمی‌گذارد به ضرر برگردد) · زیان ۷٪ → بفروش، و ۷٪ پایین‌تر از قیمت فروش دوباره بخر.
+// سود → نگه دار (بعد از ۱۰٪ سود می‌دود و فقط ۷٪ پایین‌تر از قله می‌فروشد) · زیان ۷٪ → بفروش، و ۷٪ پایین‌تر از قیمت فروش دوباره بخر.
 function stepD(D, coin, i, c, tr) {
   fill(D, c, tr, coin, 'load', i);
   if (D.units > 0) {
     const entry = D.cost / D.units; D.peak = Math.max(D.peak, c);
-    const stop = D.peak >= entry * 1.10 ? entry : entry * (1 - WD);
-    if (c <= stop) { D.pend = { side: 'sell', why: stop === entry ? 'نگهبان سود: برگشت به قیمت خرید' : 'حد ضرر ۷٪' }; D.sp = c; }
+    const stop = D.peak >= entry * 1.10 ? Math.max(entry, D.peak * (1 - WD)) : entry * (1 - WD);   // بعد از ۱۰٪ سود: بدود، فقط ۷٪ پایین‌تر از قله بفروش
+    if (c <= stop) { D.pend = { side: 'sell', why: stop === entry ? 'نگهبان سود: ۷٪ پایین‌تر از قله' : 'حد ضرر ۷٪' }; D.sp = c; }
   } else if (D.sp != null && !D.pend) {
     if (c <= D.sp * (1 - WD)) { D.pend = { side: 'buy', why: 'خرید پایین‌تر' }; D.sp = null; D.peak = 0; }
     else if (c >= D.sp * 1.10) { D.pend = { side: 'buy', why: 'قیمت فرار کرد؛ برگشت' }; D.sp = null; D.peak = 0; }
@@ -154,7 +155,7 @@ function runEngine(ser, i0, n, seed, mode) { const lock = mode === 'lock' || mod
       step(st[k], k, i, ser[k], S21[k], S150[k], i === i0 ? [] : tr);
       const c = ser[k][i], T = st[k].T, H = st[k].H;
       const Dm = st[k].D; eng += (T.units + H.units + Dm.units) * c; free += T.cash + H.cash + st[k].res + Dm.cash;
-      cs[k] = { u: T.units + H.units + Dm.units, cost: T.cost + H.cost + Dm.cost, demo: Dm.units, cash: T.cash + H.cash + st[k].res, dcash: Dm.cash, price: c, tu: T.units, hu: H.units, tp: T.parts, ch: CHC.indexOf(k) < 0 ? 'none' : (H.units > 0 ? 'in' : H.active ? 'on' : 'off'), L: H.L, U: H.U, need: Math.max(S150[k][i], S21[k][i]), s150: S150[k][i] };
+      cs[k] = { u: T.units + H.units + Dm.units, cost: T.cost + H.cost + Dm.cost, demo: Dm.units, cash: T.cash + H.cash + st[k].res, dcash: Dm.cash, tc: T.cash, hc: H.cash, du: Dm.units, price: c, tu: T.units, hu: H.units, tp: T.parts, ch: CHC.indexOf(k) < 0 ? 'none' : (H.units > 0 ? 'in' : H.active ? 'on' : 'off'), L: H.L, U: H.U, need: Math.max(S150[k][i], S21[k][i]), s150: S150[k][i] };
     }
     snap.push({ eng, free, total: eng + free, cs });
   }
@@ -261,8 +262,15 @@ function render() {
     let cells = ''; for (let j = 1; j <= 6; j++) cells += '<div class="gc ' + (j <= s.tp ? 'in' : 'w') + '">ر' + fa(j) + '</div>';
     if (hasCh) cells += '<div class="gc ' + (s.ch === 'in' ? 'in' : 'w ' + (s.ch === 'on' ? 'on' : '')) + '">ک</div>';
     for (let j = 0; j < (hasCh ? 0 : 1); j++) cells += '<div class="gc res">ذ</div>';
+    let tb = '<table class="slots"><tr><td class="mut">قسمت</td><td class="mut">ارز</td><td class="mut">دلار</td></tr>';
+    const row = (nm, u, v, note) => '<tr><td>' + nm + '</td><td class="n">' + (u > 0 ? faN(u, AMT[k]) : '—') + '</td><td class="n ' + (u > 0 ? 'am' : 'mut') + '">' + usd(v) + (u > 0 ? '' : ' نقد') + (note ? ' <span class="mut">' + note + '</span>' : '') + '</td></tr>';
+    for (let j = 1; j <= 6; j++) tb += j <= s.tp ? row('ر' + fa(j), s.tu / s.tp, s.tu / s.tp * s.price) : row('ر' + fa(j), 0, s.tp < 6 ? s.tc / (6 - s.tp) : 0);
+    if (s.tp >= 6 && s.tc > 0.01) tb += row('نقد مانده', 0, s.tc);
+    tb += hasCh ? (s.hu > 0 ? row('ک', s.hu, s.hu * s.price) : row('ک', 0, s.hc)) : row('ذ', 0, s.hc);
+    if (s.demo > 0 || s.du > 0 || s.dc > 0) tb += s.du > 0 ? row('خشاب', s.du, s.du * s.price) : row('خشاب', 0, s.dcash || 0);
+    tb += '</table>';
     const trs = RES.tr.filter((t) => t.coin === k && t.i - I0 <= SEL).slice(-5).reverse().map((t) => (t.side === 'buy' ? 'خرید' : 'فروش') + ' روز ' + fa(t.i - I0) + ' در ' + nf(t.price) + (t.pnl != null ? ' (' + (t.pnl >= 0 ? '+' : '−') + faN(Math.abs(t.pnl), 1) + ' دلار)' : '')).join('<br>');
-    h += '<details class="wl" data-k="' + k + '"' + (OPEN.has(k) ? ' open' : '') + '><summary><span>' + NAME[k] + ' (' + k + ')</span><span class="n">' + faN(s.u, AMT[k]) + '</span><span class="n ' + (val > 0 ? 'am' : 'mut') + '">' + usd(val) + '</span></summary><div class="dt">قیمت: ' + nf(s.price) + (s.u > 0 ? ' · میانگین خرید: ' + nf(s.cost / s.u) : '') + '<br>سود/زیان باز: <b class="' + (un >= 0 ? 'up' : 'dn') + '">' + usd(un) + '</b> · سود/زیان بسته‌شده: <b class="' + (real >= 0 ? 'up' : 'dn') + '">' + usd(real) + '</b><div class="gr" style="margin-top:6px"><b></b>' + cells + '</div>' + (trs ? '<div class="mut" style="margin-top:4px">' + trs + '</div>' : '<div class="mut">هنوز معامله‌ای نشده.</div>') + '</div></details>';
+    h += '<details class="wl" data-k="' + k + '"' + (OPEN.has(k) ? ' open' : '') + '><summary><span>' + NAME[k] + ' (' + k + ')</span><span class="n">' + faN(s.u, AMT[k]) + '</span><span class="n ' + (val > 0 ? 'am' : 'mut') + '">' + usd(val) + '</span></summary><div class="dt">قیمت: ' + nf(s.price) + (s.u > 0 ? ' · میانگین خرید: ' + nf(s.cost / s.u) : '') + '<br>سود/زیان باز: <b class="' + (un >= 0 ? 'up' : 'dn') + '">' + usd(un) + '</b> · سود/زیان بسته‌شده: <b class="' + (real >= 0 ? 'up' : 'dn') + '">' + usd(real) + '</b><div class="gr" style="margin-top:6px"><b></b>' + cells + '</div>' + tb + (trs ? '<div class="mut" style="margin-top:4px">' + trs + '</div>' : '<div class="mut">هنوز معامله‌ای نشده.</div>') + '</div></details>';
   }
   h += '<div class="bar"><div style="width:' + (eP * 100) + '%;background:var(--amb)"></div><div style="width:' + (fP * 100) + '%;background:#2b3b57"></div></div><div><b class="am">درگیر (به شکل ارز): ' + usd(S.eng) + ' (' + fa((eP * 100).toFixed(0)) + '٪)</b> · <b>نقد: ' + usd(S.free) + ' (' + fa((fP * 100).toFixed(0)) + '٪)</b></div>';
   h += '<div class="mut" style="font-size:12px">ر = قسمت روند (ر۱ تا ر۴ پایه، ر۵ و ر۶ «قوی»: فقط وقتی قیمت ≥۱۰٪ بالای خط ۱۵۰ است)، ک = قسمت کانال، ذ = ذخیرهٔ نقد. خانهٔ نارنجی یعنی آن قسمت الان ارز در دست دارد.</div>';
