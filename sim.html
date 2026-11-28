@@ -30,12 +30,13 @@ a{color:var(--gold)}h3{font-size:15px;margin:6px 0;color:var(--gold)}hr{border:0
 <body>
 <div class="w">
 <h1>مانور ژیروسکوپ <span class="mut" style="font-size:12px">(پول و قیمت فرضی)</span></h1>
-<div class="mut"><a href="index.html">← صفحهٔ اصلی</a> · قیمت آینده را با انگشت روی نمودار بکش (بخش راستِ خط عمودی «امروز»)، برنامه همان قاعده‌های واقعی را روی آن اجرا می‌کند. (برای اسکرول صفحه، انگشت را بیرون از نمودار بکش.)</div>
+<div class="mut"><a href="index.html">← صفحهٔ اصلی</a> · انگشتت را <b>هر جای نمودار</b> بگذار و بکش: قیمت از امروز تا همان نقطه صاف می‌رود و بعدش همان‌جا می‌ماند؛ بکشی جلوتر، ادامه پیدا می‌کند. زیر نمودار هم یک لغزندهٔ «قیمت» هست. برنامه همان قاعده‌های واقعی را اجرا می‌کند. (برای اسکرول صفحه، انگشت را بیرون از نمودار بکش.)</div>
 
 <div class="card">
-  <canvas id="cv" data-h="270" style="height:270px"></canvas>
+  <canvas id="cv" data-h="340" style="height:340px"></canvas>
   <div class="mut" id="hint" style="margin-top:4px"></div><div class="lg" style="font-size:12px;color:var(--mut)"><span style="color:#5fd39a">■ صعود</span> <span style="color:#c9b84a">■ صعود با اصلاح</span> <span style="color:#5aa9ff">■ تلاش برای برگشت</span> <span style="color:#ff5a4d">■ ریزشی</span> <span>(نوار رنگی زیر نمودار = روند ژیروسکوپ در هر روز)</span></div>
   <label class="mut" style="display:block;margin:6px 0"><input type="checkbox" id="seed" checked> در هر چهار ارز ۱ قسمت <b>نمایشی</b> از همین الان خریده شده (فرضی)</label>
+  <label class="mut" style="display:block;margin:6px 0"><input type="checkbox" id="lock" checked> قسمت نمایشی را برنامه <b>نفروشد</b> (قفل؛ فقط برای دیدن حرکتش. خاموش کنی، برنامه طبق قاعده می‌فروشد)</label>
   <div class="btns" id="presets">
     <button data-p="flat">صاف (بدون حرکت)</button>
     <button data-p="A">الف: ۶۰ تا ۸۶</button>
@@ -48,6 +49,8 @@ a{color:var(--gold)}h3{font-size:15px;margin:6px 0;color:var(--gold)}hr{border:0
   </div>
   <div class="mut">روز انتخابی: <b id="dlab"></b></div><div class="btns"><button id="rprev">◀ تغییر روند قبلی</button><button id="rnext">تغییر روند بعدی ▶</button></div>
   <input type="range" id="day" min="0" max="365" value="0">
+  <div class="mut" style="margin-top:10px">قیمت بیت‌کوین در روز انتخابی: <b id="pxl"></b> <span style="font-size:12px">(از امروز تا آن روز صاف می‌رود و بعدش همان‌جا می‌ماند)</span></div>
+  <input type="range" id="pxs" min="0" max="1000" value="500">
 </div>
 
 <div class="card" id="out"></div>
@@ -85,7 +88,7 @@ function buildSeries(sym, oh, price, todayDay) {
 }
 // ============ موتور برنامه (همان قاعده‌های book.py) ============
 const FEE = 0.002, WD = 0.07, CAP = 1000, CORE = CAP / 3, BUCKET = CAP * 2 / 3 / 4, PART = BUCKET / 7, CHC = ['BTC', 'SUI'], COINS = ['BTC', 'ETH', 'BNB', 'SUI'];
-function newCoin() { return { T: { cash: 6 * PART, units: 0, parts: 0, lastBuy: -99, pend: null, cost: 0 }, H: { cash: PART, units: 0, L: null, U: null, active: false, pend: null, cost: 0 }, res: 0 }; }
+function newCoin() { return { T: { cash: 6 * PART, units: 0, parts: 0, lastBuy: -99, pend: null, cost: 0 }, H: { cash: PART, units: 0, L: null, U: null, active: false, pend: null, cost: 0 }, res: 0, D: { units: 0, cost: 0 } }; }
 function fill(pool, c, tr, coin, eng, i) {
   const p = pool.pend; if (!p) return;
   if (p.side === 'buy') { const sp = Math.min(p.amount != null ? p.amount : pool.cash, pool.cash / (1 + FEE)); if (sp > 1e-9) { pool.units += sp / c; pool.cash -= sp * (1 + FEE); pool.cost += sp * (1 + FEE); if (eng === 'trend') pool.parts++; tr.push({ coin, eng, i, side: 'buy', price: c, amt: sp, why: p.why }); } }
@@ -107,23 +110,23 @@ function step(st, coin, i, C, S21, S150, tr) {
   }
 }
 // run: arrays per coin (full series incl. future), start index i0 (today), end index n-1
-function runEngine(ser, i0, n, seed) {
-  const st = {}, tr = [], S21 = {}, S150 = {}; for (const k of COINS) { st[k] = newCoin(); if (seed) { st[k].T.pend = { side: 'buy', amount: PART, why: 'قسمت نمایشی' }; fill(st[k].T, ser[k][i0], [], k, 'trend', i0); st[k].T.lastBuy = i0; } S21[k] = smaArr(ser[k], 21); S150[k] = smaArr(ser[k], 150); }
+function runEngine(ser, i0, n, seed, lock) {
+  const st = {}, tr = [], S21 = {}, S150 = {}; for (const k of COINS) { st[k] = newCoin(); if (seed && lock) { st[k].D.units = PART / (1 + FEE) / ser[k][i0]; st[k].D.cost = PART; st[k].T.cash -= PART; } else if (seed) { st[k].T.pend = { side: 'buy', amount: PART, why: 'قسمت نمایشی' }; fill(st[k].T, ser[k][i0], [], k, 'trend', i0); st[k].T.lastBuy = i0; } S21[k] = smaArr(ser[k], 21); S150[k] = smaArr(ser[k], 150); }
   const snap = [];
   for (let i = i0; i < n; i++) {
     let eng = 0, free = CORE; const cs = {};
     for (const k of COINS) {
       step(st[k], k, i, ser[k], S21[k], S150[k], i === i0 ? [] : tr);
       const c = ser[k][i], T = st[k].T, H = st[k].H;
-      eng += (T.units + H.units) * c; free += T.cash + H.cash + st[k].res;
-      cs[k] = { u: T.units + H.units, cost: T.cost + H.cost, cash: T.cash + H.cash + st[k].res, price: c, tu: T.units, hu: H.units, tp: T.parts, ch: CHC.indexOf(k) < 0 ? 'none' : (H.units > 0 ? 'in' : H.active ? 'on' : 'off'), L: H.L, U: H.U, need: Math.max(S150[k][i], S21[k][i]), s150: S150[k][i] };
+      const Dm = st[k].D; eng += (T.units + H.units + Dm.units) * c; free += T.cash + H.cash + st[k].res;
+      cs[k] = { u: T.units + H.units + Dm.units, cost: T.cost + H.cost + Dm.cost, demo: Dm.units, cash: T.cash + H.cash + st[k].res, price: c, tu: T.units, hu: H.units, tp: T.parts, ch: CHC.indexOf(k) < 0 ? 'none' : (H.units > 0 ? 'in' : H.active ? 'on' : 'off'), L: H.L, U: H.U, need: Math.max(S150[k][i], S21[k][i]), s150: S150[k][i] };
     }
     snap.push({ eng, free, total: eng + free, cs });
   }
   return { snap, tr, S21: S21.BTC, S150: S150.BTC };
 }
 // ============ داده و مسیرها ============
-let SEED = true, LIVE = null, HIST = 600, FUT = 365, SER = null, P0 = 0, PATH = null, I0 = 0, RES = null, FIB = [], SEL = 0, GROW = null;
+let SEED = true, LOCK = true, LIVE = null, HIST = 600, FUT = 365, SER = null, P0 = 0, PATH = null, I0 = 0, RES = null, FIB = [], SEL = 0, GROW = null;
 function presets(name) {
   const lin = (a, b, n) => Array.from({ length: n }, (_, k) => a + (b - a) * (k + 1) / n), p0 = P0; let x = [];
   if (name === 'flat') x = Array(FUT).fill(p0);
@@ -136,11 +139,11 @@ function presets(name) {
 function recompute() {
   const ser = {};
   for (const k of COINS) { const h = GROW.S[k]; if (!h) continue; const base = h.c.slice(-HIST), last = base[base.length - 1]; ser[k] = base.concat(PATH.map((p) => last * p / P0)); }
-  SER = ser; I0 = HIST - 1; RES = runEngine(ser, I0, HIST + FUT, SEED); render();
+  SER = ser; I0 = HIST - 1; RES = runEngine(ser, I0, HIST + FUT, SEED, LOCK); render(); syncPx();
 }
 // ============ رسم ============
 const cv = document.getElementById('cv'), eq = document.getElementById('eq');
-const VIEW_H = 150;                 // روزهای واقعی نمایش‌داده‌شده
+const VIEW_H = 45;                 // روزهای واقعی نمایش‌داده‌شده
 const LG = [Math.log(1), 0];       // محدودهٔ y در render
 let YMIN = 0, YMAX = 0;
 function geom(c) { const W = c.clientWidth || 340, H = +c.dataset.h; return { W, H, L: 6, R: 52, T: 8, B: 28 }; }
@@ -232,12 +235,17 @@ function render() {
 // ============ کشیدن با انگشت ============
 let drawing = false, lastD = null;
 function setAt(d, p) { d = Math.max(1, Math.min(FUT, Math.round(d))); p = Math.max(YMIN, Math.min(YMAX, p)); if (lastD != null && Math.abs(d - lastD.d) > 1) { const a = lastD.d, pa = lastD.p, st = d > a ? 1 : -1; for (let k = a + st; k !== d; k += st) PATH[k - 1] = pa + (p - pa) * (k - a) / (d - a); } PATH[d - 1] = p; lastD = { d, p }; }
+function holdTail() { if (!lastD) return; for (let k = lastD.d + 1; k <= FUT; k++) PATH[k - 1] = lastD.p; }   // بعد از آخرین نقطهٔ کشیده‌شده، قیمت همان‌جا می‌ماند
 function evXY(e) { const r = cv.getBoundingClientRect(), g = geom(cv); return { x: (e.clientX - r.left) * g.W / r.width, y: (e.clientY - r.top) * g.H / r.height, g }; }
-cv.addEventListener('pointerdown', (e) => { const { x, y, g } = evXY(e); const d = xDay(g, x); if (d < 0) return; drawing = true; lastD = null; cv.setPointerCapture(e.pointerId); setAt(d, yPrice(g, y)); document.getElementById('day').value = SEL = Math.max(0, Math.min(FUT, Math.round(d))); recompute(); });
-cv.addEventListener('pointermove', (e) => { if (!drawing) return; const { x, y, g } = evXY(e); const d = xDay(g, x); setAt(d, yPrice(g, y)); document.getElementById('day').value = SEL = Math.max(0, Math.min(FUT, Math.round(d))); recompute(); });
+cv.addEventListener('pointerdown', (e) => { const { x, y, g } = evXY(e); const d = Math.max(1, xDay(g, x)); drawing = true; lastD = { d: 0, p: P0 }; cv.setPointerCapture(e.pointerId); setAt(d, yPrice(g, y)); holdTail(); document.getElementById('day').value = SEL = Math.max(0, Math.min(FUT, Math.round(d))); recompute(); });
+cv.addEventListener('pointermove', (e) => { if (!drawing) return; const { x, y, g } = evXY(e); const d = Math.max(1, xDay(g, x)); setAt(d, yPrice(g, y)); holdTail(); document.getElementById('day').value = SEL = Math.max(0, Math.min(FUT, Math.round(d))); recompute(); });
 const endDraw = () => { drawing = false; lastD = null; }; cv.addEventListener('pointerup', endDraw); cv.addEventListener('pointercancel', endDraw);
 document.getElementById('seed').onchange = (e) => { SEED = e.target.checked; recompute(); };
-document.getElementById('day').addEventListener('input', (e) => { SEL = +e.target.value; render(); });
+document.getElementById('lock').onchange = (e) => { LOCK = e.target.checked; recompute(); };
+document.getElementById('day').addEventListener('input', (e) => { SEL = +e.target.value; render(); syncPx(); });
+const pxOf = (f) => Math.exp(Math.log(YMIN) + f / 1000 * (Math.log(YMAX) - Math.log(YMIN)));
+function syncPx() { const v = SEL >= 1 ? PATH[SEL - 1] : P0; document.getElementById('pxs').value = Math.round((Math.log(v) - Math.log(YMIN)) / (Math.log(YMAX) - Math.log(YMIN)) * 1000); document.getElementById('pxl').textContent = nf(v) + ' (' + pc(v / P0 - 1) + ' از امروز)'; }
+document.getElementById('pxs').addEventListener('input', (e) => { const v = pxOf(+e.target.value), d = Math.max(1, SEL); for (let k = 1; k <= FUT; k++) PATH[k - 1] = k >= d ? v : P0 + (v - P0) * k / d; if (SEL < 1) { SEL = 1; document.getElementById('day').value = 1; } recompute(); document.getElementById('pxl').textContent = nf(v) + ' (' + pc(v / P0 - 1) + ' از امروز)'; });
 document.querySelectorAll('#presets button').forEach((b) => b.onclick = () => { PATH = presets(b.dataset.p); recompute(); });
 function shift(f) { for (let t = Math.max(1, SEL); t <= FUT; t++) PATH[t - 1] = Math.max(YMIN, Math.min(YMAX, PATH[t - 1] * f)); recompute(); }
 document.getElementById('rprev').onclick = () => regJump(-1); document.getElementById('rnext').onclick = () => regJump(1);
