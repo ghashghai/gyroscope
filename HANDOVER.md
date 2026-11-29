@@ -142,3 +142,6 @@ Owner: Persian speaker, phone only, wants slow step-by-step guidance, copyable t
 
 ## 2026-11-29 profit rule in live book.py
 Any realized profit (trend or channel) goes to the arm's trend cash and makes each next part bigger by profit/7; losses never refill. No RV bump (no sells existed yet). The 5→9 arm and loaded magazine remain sim-only.
+
+## 2026-11-29 siren link in live book.py
+Red (7d drop>=15%) sells trend+channel and locks buying until green or 30 days; green (7d rise>=15% above SMA150) removes the 2-day wait between parts. Backtest: worst year improves for all 4 coins; BTC median year lower. Daily closes only (book is daily).

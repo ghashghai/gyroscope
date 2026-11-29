@@ -10,6 +10,7 @@ Per coin the 7 parts are assigned like this:
                      channel the part moves to the next channel. 
   RESERVE          : none for BTC/SUI; for ETH/BNB the channel part stays idle cash (1 part).
 Signals use the close of day i, fills use the close of day i+1 (a real closed price). Fee 0.2% per fill. Part size is fixed at bucket/7 (profits and losses stay in their pool).
+SIREN LINK (user, 2026-11-29): red siren = sell everything and stay out (until green siren or 30 days); green siren = no waiting between parts, buy up to the cap at once. Historical test: worst year BTC .46->.59, ETH .62->.71, BNB .52->.69, SUI .39->.45; median year BTC lower (1.51->1.37), ETH/SUI higher.
 PROFIT RULE (user, 2026-11-29): realized profit of an arm is moved to its trend cash and makes every next part bigger by profit/7 (reinvested at the next buys, i.e. it buys the dips after a pullback). Losses never refill. Surplus beyond the part limits stays as cash.
 ENGAGED = value of coins held at the last closed price. FREE = all cash (core + idle parts + unused slots). ENGAGED + FREE = TOTAL (checked).
 """
@@ -17,6 +18,7 @@ import json, os, sys, time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from regime import series, sma, load, iso, DAY, ROOT
 FEE, W, RV = 0.002, 0.07, 2
+RED, LOCK = 0.15, 30   # siren link: 7-day move of 15%; after a red exit stay out until green or 30 days
 GAP, STRONG = 2, 0.10   # aggressive trend: one part every 2 days; 2 extra 'strong' parts when the close is >= 10% above the 150-day average
 COINS = ['BTC', 'ETH', 'BNB', 'SUI']
 CHANNEL_COINS = ('BTC', 'SUI')   # ETH and BNB channel removed 2026-11-27 (tested median 0.83/0.84 per year): their channel part stays idle cash
@@ -56,17 +58,26 @@ def step(st, coin, i, D, C, S21, S150, trades):
         if t['side'] == 'sell' and t.get('pnl', 0) > 0:
             T['gain'] = T.get('gain', 0.0) + t['pnl']
             if t['engine'] == 'channel': H['cash'] -= t['pnl']; T['cash'] += t['pnl']
+    # SIREN LINK (user 2026-11-29): red (7-day drop >= 15%) -> sell all and stay out; green (7-day rise >= 15% while above the 150-day average) -> back to aggressive at once.
+    r7 = c / C[i - 7] - 1 if i >= 7 else 0.0
+    if r7 <= -RED and T['units'] > 0:
+        T['pending'] = {'side': 'sell', 'why': 'red siren: 7-day drop %.0f%%' % (r7 * 100)}; T['lockday'] = day
+    elif T.get('lockday') is not None and (r7 >= RED or day - T['lockday'] > LOCK): T['lockday'] = None
+    locked = T.get('lockday') is not None
+    if r7 >= RED and a150 and T['units'] > 0 and T['parts'] < (6 if c / S150[i] - 1 >= STRONG else 4):
+        T['last_buy_day'] = -99   # green: no waiting between parts
     # trend engine
-    if not a150:
+    if locked: pass
+    elif not a150:
         if T['units'] > 0: T['pending'] = {'side': 'sell', 'why': 'below 150-day average'}
     elif a21 and T['parts'] < (6 if c / S150[i] - 1 >= STRONG else 4) and (T['parts'] == 0 or day - T['last_buy_day'] >= GAP):
         T['pending'] = {'side': 'buy', 'amount': PART + T.get('gain', 0.0) / 7, 'why': 'uptrend part %d' % (T['parts'] + 1)}; T['last_buy_day'] = day
     # channel engine
     if coin not in CHANNEL_COINS:
         st['last_day'] = day; return
-    if not a150:
+    if not a150 or locked:
         H['active'] = False; H['L'] = None
-        if H['units'] > 0: H['pending'] = {'side': 'sell', 'why': 'trend off'}
+        if H['units'] > 0: H['pending'] = {'side': 'sell', 'why': 'trend off / red siren'}
     else:
         H['active'] = True
         if H['L'] is None: H['L'] = c / (1 + W / 2); H['U'] = H['L'] * (1 + W)
