@@ -145,3 +145,6 @@ Any realized profit (trend or channel) goes to the arm's trend cash and makes ea
 
 ## 2026-11-29 siren link in live book.py
 Red (7d drop>=15%) sells trend+channel and locks buying until green or 30 days; green (7d rise>=15% above SMA150) removes the 2-day wait between parts. Backtest: worst year improves for all 4 coins; BTC median year lower. Daily closes only (book is daily).
+
+## 2026-11-29 maneuver + live pulse
+sim.html step(): siren link (red 7d drop>=15% sells all, locks until green or 30 days; green drops the 2-day wait). index.html: #pulse strip - ECG line beats on each real price poll (every 10 s), goes flat grey if no price for 45 s, 4 coin chips flash up/down, "last beat N s ago". sim link ?v=60.

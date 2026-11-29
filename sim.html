@@ -144,10 +144,17 @@ function step(st, coin, i, C, S21, S150, tr) {
   }
   if (M5 && st.D.cash > PART + 0.01) { T.cash += st.D.cash - PART; st.D.cash = PART; }   // سود خشاب به بازو می‌رود
   const base = M5 ? st.n - 3 : 4, tcap = M5 ? st.n - 1 : 6;
-  if (!a150) { if (T.units > 0) T.pend = { side: 'sell', why: 'زیر خط ۱۵۰' }; }
+  // پیوند آژیر: قرمز (افت ۷ روزه ۱۵٪) = همه را بفروش و بیرون بمان (تا آژیر سبز یا ۳۰ روز) · سبز (رشد ۷ روزه ۱۵٪ بالای خط ۱۵۰) = بدون صبر بین قسمت‌ها، تهاجمی
+  const r7 = i >= 7 ? c / C[i - 7] - 1 : 0;
+  if (r7 <= -0.15 && (T.units > 0 || H.units > 0 || st.D.units > 0)) { if (T.units > 0) T.pend = { side: 'sell', why: 'آژیر قرمز: افت ۷ روزه' }; if (H.units > 0) H.pend = { side: 'sell', why: 'آژیر قرمز' }; if (st.D.units > 0) { st.D.pend = { side: 'sell', why: 'آژیر قرمز' }; st.D.sp = null; } st.lockDay = i; }
+  else if (st.lockDay != null && (r7 >= 0.15 || i - st.lockDay > 30)) st.lockDay = null;
+  const locked = st.lockDay != null;
+  if (r7 >= 0.15 && a150 && T.units > 0) T.lastBuy = -99;
+  if (locked) { /* بیرون می‌مانیم */ }
+  else if (!a150) { if (T.units > 0) T.pend = { side: 'sell', why: 'زیر خط ۱۵۰' }; }
   else if (a21 && T.parts < (c / S150[i] - 1 >= 0.10 ? tcap : base) && (T.parts === 0 || i - T.lastBuy >= 2)) { T.pend = { side: 'buy', amount: PART, why: 'قسمت روند ' + (T.parts + 1) }; T.lastBuy = i; }
   if (CHC.indexOf(coin) < 0 || M5) return;
-  if (!a150) { H.active = false; H.L = null; if (H.units > 0) H.pend = { side: 'sell', why: 'روند خاموش' }; }
+  if (!a150 || locked) { H.active = false; H.L = null; if (H.units > 0) H.pend = { side: 'sell', why: 'روند خاموش' }; }
   else {
     H.active = true; if (H.L == null) { H.L = c / (1 + WD / 2); H.U = H.L * (1 + WD); }
     if (H.units === 0) { while (c > H.U) { H.L = H.U; H.U = H.L * (1 + WD); } while (c < H.L * (1 - WD)) { H.U = H.L; H.L = H.U / (1 + WD); } if (c <= H.L * 1.01 && c >= H.L * (1 - WD)) H.pend = { side: 'buy', why: 'کف کانال' }; }

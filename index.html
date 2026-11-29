@@ -37,6 +37,13 @@ canvas{width:100%;display:block;background:#0b1220;border-radius:10px}.gr{displa
 details.sec{margin:16px 0}details.sec>summary{cursor:pointer;list-style:none;font-size:15px;font-weight:700;color:var(--gold);padding:8px 2px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between}
 details.sec>summary::after{content:'＋';color:var(--mut)}details.sec[open]>summary::after{content:'－'}
 .pri{font-size:11px;color:var(--mut);font-weight:400}
+#pulse{margin:-2px 0 10px;border:1px solid var(--line);border-radius:14px;background:#070d18;padding:8px 10px}
+#pulse canvas{height:54px;background:none;border-radius:0}
+#pulse .row{display:flex;gap:6px;direction:ltr;margin-top:4px}
+#pulse .ch{flex:1;text-align:center;border-radius:9px;padding:4px 0;background:#0b1220;border:1px solid var(--line);font-size:11px;color:var(--mut);transition:background .6s,color .6s}
+#pulse .ch b{display:block;font-size:13px;color:#e8eefc}
+#pulse .ch.u{background:#0e2a1d;color:#5fd39a}#pulse .ch.d{background:#2a1010;color:#ff7b7b}
+#pulse .hb{display:flex;justify-content:space-between;font-size:11px;color:var(--mut);margin-bottom:2px}#pulse .hb i{font-style:normal}
 </style>
 </head>
 <body>
@@ -44,9 +51,10 @@ details.sec>summary::after{content:'＋';color:var(--mut)}details.sec[open]>summ
 <h1>ژیروسکوپ</h1>
 <div class="sub" id="stamp">در حال خواندن داده…</div>
 <div id="hero"><canvas id="gl"></canvas><canvas id="fx"></canvas><div class="st"><span id="hs">آرامش</span><span>بکش و بچرخان</span></div></div>
+<div id="pulse"><div class="hb"><span id="pst">در حال اتصال…</span><i id="pag"></i></div><canvas id="ecg"></canvas><div class="row" id="chips"></div></div>
 <div id="siren"></div>
 <div class="rise" id="rise"></div>
-<a href="sim.html?v=59" style="display:block;text-align:center;font-size:17px;font-weight:700;background:#1a2a44;border:2px solid var(--gold);border-radius:14px;padding:12px;margin:10px 0;text-decoration:none">مانور: نمودار را بالا و پایین ببر ←</a>
+<a href="sim.html?v=60" style="display:block;text-align:center;font-size:17px;font-weight:700;background:#1a2a44;border:2px solid var(--gold);border-radius:14px;padding:12px;margin:10px 0;text-decoration:none">مانور: نمودار را بالا و پایین ببر ←</a>
 <div class="card" id="c1"><h2>الان کجاییم؟</h2><div class="mut">…</div></div>
 <div class="card" id="c3"><h2>سیستم عصبی (حس‌گرها)</h2><div class="mut">…</div></div>
 <details class="sec" open><summary><span>۲ · حساب (پول فرضی) <span class="pri">مهم</span></span></summary>
@@ -325,10 +333,10 @@ async function loadAll() {
     upd(h1);
   } catch (e) { document.getElementById('stamp').innerHTML = '<span class="warn">خطا در خواندن داده: ' + e.message + '</span>'; }
 }
-const liveTick = async () => { try { const L = await livePrices(), e = document.getElementById('px'); if (L && L.BTC) { LIVEBTC = L.BTC; if (LASTS && window.Siren) { const r = sirenAll(LASTS, LASTH1); Siren.update(r); showRise(r.up); showStale(r.stale); } } if (L && L.BTC && e) { e.textContent = nf(L.BTC); document.getElementById('stamp').innerHTML = 'قیمت: ' + L.src + ' · ' + fa(new Date().toTimeString().slice(0, 5)); } } catch (x) { } };
+const liveTick = async () => { try { const L = await livePrices(), e = document.getElementById('px'); if (L && L.BTC) { LIVEBTC = L.BTC; if (window.pulseBeat) pulseBeat(L); if (LASTS && window.Siren) { const r = sirenAll(LASTS, LASTH1); Siren.update(r); showRise(r.up); showStale(r.stale); } } if (L && L.BTC && e) { e.textContent = nf(L.BTC); document.getElementById('stamp').innerHTML = 'قیمت: ' + L.src + ' · ' + fa(new Date().toTimeString().slice(0, 5)); } } catch (x) { } };
 const Q = () => '?t=' + Date.now();
 let LASTLOAD = Date.now();
-loadAll(); setInterval(liveTick, 30000); setInterval(() => { LASTLOAD = Date.now(); loadAll(); }, 300000);
+loadAll(); setInterval(liveTick, 10000); setInterval(() => { LASTLOAD = Date.now(); loadAll(); }, 300000);
 // بیدار ماندن: وقتی صفحه دوباره دیده شد، بی‌درنگ همه‌چیز تازه شود (مرورگر در پس‌زمینه تایمرها را کند می‌کند)
 document.addEventListener('visibilitychange', () => { if (!document.hidden) { liveTick(); if (Date.now() - LASTLOAD > 60000) { LASTLOAD = Date.now(); loadAll(); } wl(); } });
 window.addEventListener('online', () => { liveTick(); loadAll(); });
@@ -338,6 +346,31 @@ async function wl() { try { if (WANT && 'wakeLock' in navigator && !document.hid
 function paintWl() { const b = document.getElementById('wlb'); if (b) { b.textContent = 'بیدار بمان: ' + (WLK ? 'روشن' : WANT ? 'در انتظار' : 'خاموش'); b.classList.toggle('act', !!WLK); } }
 (function () { const m = document.querySelector('.sn-mini'); if (!m) return; const b = document.createElement('button'); b.id = 'wlb'; b.onclick = async () => { WANT = !WANT; if (!WANT && WLK) { try { await WLK.release(); } catch (e) { } WLK = null; } else await wl(); paintWl(); }; m.appendChild(b); paintWl(); })();
 wl(); document.addEventListener('pointerdown', () => { if (!WLK) wl(); }, { once: true });
+
+// ---- ضربان: خط قلب زنده؛ هر قیمت تازه = یک ضربه. اگر اتصال قطع شود خط صاف و خاکستری می‌شود (چیزی ساختگی نیست) ----
+(function () {
+  const cv = document.getElementById('ecg'), cx = cv.getContext('2d'), chips = document.getElementById('chips'), pst = document.getElementById('pst'), pag = document.getElementById('pag');
+  let lastOk = 0, lastP = {}, buf = [], t0 = performance.now(), spike = 0, W = 0, H = 0;
+  const names = ['BTC', 'ETH', 'BNB', 'SUI'];
+  chips.innerHTML = names.map((k) => '<div class="ch" id="ch' + k + '">' + k + '<b>—</b></div>').join('');
+  const fit = () => { const r = cv.getBoundingClientRect(), d = Math.min(2, devicePixelRatio || 1); W = cv.width = Math.round(r.width * d); H = cv.height = Math.round(r.height * d); buf = new Array(Math.floor(W / 2)).fill(0); }; fit(); addEventListener('resize', fit);
+  window.pulseBeat = (L) => {
+    lastOk = Date.now(); spike = 1;
+    for (const k of names) { if (!L[k]) continue; const e = document.getElementById('ch' + k); e.firstChild.nextSibling.textContent = L[k] >= 1000 ? Math.round(L[k]).toLocaleString('en') : L[k] >= 10 ? L[k].toFixed(1) : L[k].toFixed(3); if (lastP[k] && L[k] !== lastP[k]) { e.className = 'ch ' + (L[k] > lastP[k] ? 'u' : 'd'); setTimeout(() => { e.className = 'ch'; }, 1200); } lastP[k] = L[k]; }
+  };
+  const tick = () => {
+    const age = lastOk ? (Date.now() - lastOk) / 1000 : 1e9, alive = age < 45, st = window.__red ? 'r' : window.__up ? 'g' : 'c';
+    const col = !alive ? '#5b6577' : st === 'r' ? '#ff4d4d' : st === 'g' ? '#5fd39a' : '#6fb7ff', rate = st === 'r' ? 1.9 : st === 'g' ? 1.3 : 0.8;
+    pst.textContent = !lastOk ? 'در حال اتصال…' : alive ? (st === 'r' ? 'زنده · آژیر قرمز' : st === 'g' ? 'زنده · آژیر سبز' : 'زنده · آرام') : 'اتصال قطع · داده کهنه';
+    pag.textContent = lastOk ? 'آخرین ضربان ' + Math.round(age) + ' ثانیه پیش' : '';
+    const ph = ((performance.now() - t0) / 1000 * rate) % 1; let v = 0;
+    if (alive) { if (ph < .08) v = .25 * Math.sin(ph / .08 * Math.PI); else if (ph > .18 && ph < .22) v = -.3; else if (ph >= .22 && ph < .27) v = 1 * (1 - Math.abs(ph - .245) / .025); else if (ph >= .27 && ph < .31) v = -.4 * (1 - Math.abs(ph - .29) / .02); else if (ph > .45 && ph < .6) v = .22 * Math.sin((ph - .45) / .15 * Math.PI); v *= .5 + spike * .6; }
+    spike *= .985; buf.push(v + (alive ? (Math.random() - .5) * .02 : 0)); buf.shift();
+    cx.clearRect(0, 0, W, H); cx.strokeStyle = col; cx.lineWidth = 2 * Math.min(2, devicePixelRatio || 1); cx.shadowColor = col; cx.shadowBlur = alive ? 8 : 0; cx.beginPath();
+    for (let i = 0; i < buf.length; i++) { const x = i * 2, y = H * .62 - buf[i] * H * .5; i ? cx.lineTo(x, y) : cx.moveTo(x, y); } cx.stroke();
+    requestAnimationFrame(tick);
+  }; tick();
+})();
 </script>
 </body>
 </html>
