@@ -157,3 +157,6 @@ index.html: hero+pulse+8 live buttons (#btns) on one screen; cards moved into bo
 
 ## 2026-11-29 evening: M5 live + jars + live buttons
 book.py RV=3: 5 parts per arm (all trend, channel removed), n = 5 + floor(max(0, net realized trend pnl)/PART) up to 9; caps base n-2 / strong n; at n=9 with arm flat surplus cash above 9*PART moves to core (st.moved, CORE_EFF). Siren link kept (red exit+lock 30d, green no wait). Old profit/7 rule replaced by growth in n. Ledger reset (no trades existed). index: #btns show live badges (liveBtns: BTC price, nerve word, live total, distance to SMA150, trade count), jars UI in wallet (touch/drag shows amount; filled=in trade, empty=cash, dashed=locked slot), nerve card rewritten simply with liquidation explainer, river speed/colour by state (red/green/warn amber/calm). Not ported to live: loaded magazine (خشاب).
+
+## 2026-11-29 night review
+livePrices(): 6 parallel sources (Binance, Bybit, OKX, CryptoCompare, CoinGecko, Coinbase), first success wins, source name shown. #sum one-line summary under the title. EDU paragraph at top of every sheet. gyro.html + button g7: GYRO token roadmap (nothing issued, testnet first, legal check). Open: Coinalyze key still plain text in liq.yml in a PUBLIC repo (gh secret set blocked by proxy 403: user must rotate key and add secret COINALYZE_KEY by hand).
