@@ -1,8 +1,7 @@
 /* رودخانهٔ زنده زیر همهٔ کلیدها: آب واقعاً جاری است (از بالا به پایین)، نور روی موج‌ها می‌لغزد، با لمس و با هر قیمت واقعی موج می‌خورد.
    رنگ: آبی = آرام، سبز = آژیر رشد، قرمز = آژیر افت. فقط بستر است و چیزی دربارهٔ بازار نمی‌گوید. */
 (function () {
-  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  const cv = document.createElement('canvas'); cv.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none;background:#04101c'; document.body.prepend(cv);
+  const cv = document.createElement('canvas'); cv.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none;background:linear-gradient(90deg,#0a1a14,#0b3556 20%,#1f78a8 50%,#0b3556 80%,#0a1a14)'; document.body.prepend(cv);
   const cx = cv.getContext('2d'); let W = 0, H = 0; const rip = [];
   const fit = () => { W = cv.width = Math.ceil(innerWidth / 2.5); H = cv.height = Math.ceil(innerHeight / 2.5); }; fit(); addEventListener('resize', fit);
   // بافت موج: نویز ریج‌دار (شبکهٔ نور آب) که بی‌درز تکرار می‌شود
@@ -27,7 +26,9 @@
     cx.globalAlpha = 1;
   };
   const frame = (ts) => {
-    requestAnimationFrame(frame); if (document.hidden || ts - last < 33) return; last = ts; t += 1;
+    requestAnimationFrame(frame); if (document.hidden || ts - last < 33) return; last = ts; t += 1; try { draw(); } catch (e) { }
+  };
+  const draw = () => {
     const [r, g, b] = col(), bs = base();
     const gr = cx.createLinearGradient(0, 0, W, 0); gr.addColorStop(0, '#0a1a14'); gr.addColorStop(.18, bs[0]); gr.addColorStop(.5, bs[1]); gr.addColorStop(.82, bs[0]); gr.addColorStop(1, '#0a1a14');
     cx.globalCompositeOperation = 'source-over'; cx.fillStyle = gr; cx.fillRect(0, 0, W, H);

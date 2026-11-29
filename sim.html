@@ -7,7 +7,7 @@
 <style>
 :root{--bg:#070b12;--card:#101826;--line:#22304a;--tx:#e6edf7;--mut:#8ea0bb;--gold:#e8c46a;--red:#ff5a4d;--grn:#5fd39a;--amb:#f0b34a}
 *{box-sizing:border-box}
-body{margin:0;background:#050a14;position:relative;color:var(--tx);font-family:Tahoma,system-ui,sans-serif;line-height:1.9;font-size:15px}
+body{margin:0;background:linear-gradient(90deg,#0a1a14,#0b3556 20%,#1f78a8 50%,#0b3556 80%,#0a1a14) fixed;position:relative;color:var(--tx);font-family:Tahoma,system-ui,sans-serif;line-height:1.9;font-size:15px}
 .w{max-width:600px;margin:0 auto;padding:14px}
 h1{font-size:19px;margin:4px 0;color:var(--gold)}
 .card{background:rgba(14,22,38,.66);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin:10px 0}
@@ -393,6 +393,6 @@ function fibLv(S) {
   } catch (e) { document.getElementById('hint').innerHTML = '<span class="warn">خطا: ' + e.message + '</span>'; }
 })();
 </script>
-<script src="pond.js?v=4"></script>
+<script src="pond.js?v=5"></script>
 </body>
 </html>
