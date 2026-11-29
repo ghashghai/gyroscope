@@ -13,7 +13,7 @@
     const k = (y * N + x) * 4; im.data[k] = im.data[k + 1] = im.data[k + 2] = 255; im.data[k + 3] = Math.min(255, r * 300);
   } tc.putImageData(im, 0, 0);
   const col = () => (window.__red ? [255, 110, 100] : window.__up ? [110, 240, 175] : [120, 190, 255]);
-  const base = () => (window.__red ? ['#3a1210', '#6b2420'] : window.__up ? ['#0a3a28', '#17775a'] : ['#0b3556', '#1f78a8']);
+  const base = () => (window.__red ? ['#3a1210', '#6b2420'] : window.__up ? ['#0a3a28', '#17775a'] : ['#082a46', '#12527a']);
   const add = (x, y, a) => { if (rip.length < 12) rip.push({ x: x / 2.5, y: y / 2.5, r: 0, a: a || 1 }); };
   addEventListener('pointerdown', (e) => add(e.clientX, e.clientY, 1), { passive: true });
   addEventListener('pointermove', (e) => { if (e.buttons || e.pointerType === 'touch') if (Math.random() < .1) add(e.clientX, e.clientY, .45); }, { passive: true });
@@ -35,7 +35,7 @@
     // جریان: سه لایهٔ نور با سرعت و اندازهٔ متفاوت (عمق)، مسیر کمی مارپیچ
     cx.globalCompositeOperation = 'lighter';
     const sway = Math.sin(t * .01) * .35;
-    layer(1.3, sway, 1.4, .32); layer(.85, -sway * .6, 2.4, .24); layer(.55, sway * .5, 3.6, .16);
+    layer(1.3, sway, 1.4, .2); layer(.85, -sway * .6, 2.4, .15); layer(.55, sway * .5, 3.6, .1);
     
     // لبهٔ کناره‌ها تیره‌تر (ساحل)
     cx.globalCompositeOperation = 'source-over'; const bk = cx.createLinearGradient(0, 0, W, 0); bk.addColorStop(0, 'rgba(8,16,10,.8)'); bk.addColorStop(.1, 'rgba(8,16,10,0)'); bk.addColorStop(.9, 'rgba(8,16,10,0)'); bk.addColorStop(1, 'rgba(8,16,10,.8)'); cx.fillStyle = bk; cx.fillRect(0, 0, W, H);
