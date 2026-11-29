@@ -151,3 +151,6 @@ sim.html step(): siren link (red 7d drop>=15% sells all, locks until green or 30
 
 ## 2026-11-29 pond + siren label
 pond.js: fixed canvas water under translucent cards, ripples on tap and on each live price beat, colour by siren state (index+sim). sim: siren shown is for the SELECTED day (pink line); mini bar shows day label + chip "end of path" (tap to jump) so drawing a rise no longer looks like a contradiction. Fixed 435px overflow (dmode select).
+
+## 2026-11-29 one-screen redesign
+index.html: hero+pulse+8 live buttons (#btns) on one screen; cards moved into bottom sheet #sheet on tap (groups g1..g6 live in hidden #store, ids unchanged so loadAll still fills them). pond.js is now a flowing river (ridged-noise texture layers, tinted by siren, ripples on tap/price beat). Button badges read first bold text of each card.
