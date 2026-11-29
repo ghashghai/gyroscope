@@ -10,6 +10,7 @@ Per coin the 7 parts are assigned like this:
                      channel the part moves to the next channel. 
   RESERVE          : none for BTC/SUI; for ETH/BNB the channel part stays idle cash (1 part).
 Signals use the close of day i, fills use the close of day i+1 (a real closed price). Fee 0.2% per fill. Part size is fixed at bucket/7 (profits and losses stay in their pool).
+PROFIT RULE (user, 2026-11-29): realized profit of an arm is moved to its trend cash and makes every next part bigger by profit/7 (reinvested at the next buys, i.e. it buys the dips after a pullback). Losses never refill. Surplus beyond the part limits stays as cash.
 ENGAGED = value of coins held at the last closed price. FREE = all cash (core + idle parts + unused slots). ENGAGED + FREE = TOTAL (checked).
 """
 import json, os, sys, time
@@ -49,12 +50,17 @@ def fill(pool, c, trades, coin, eng, day):
 def step(st, coin, i, D, C, S21, S150, trades):
     c, day = C[i], D[i]; a150 = c >= S150[i]; a21 = c >= S21[i]
     T, H = st['trend'], st['chan']
+    n0 = len(trades)
     fill(T, c, trades, coin, 'trend', day); fill(H, c, trades, coin, 'channel', day)
+    for t in trades[n0:]:   # PROFIT RULE (2026-11-29): any profit from any operation goes to the arm's trading power (bigger parts), losses are not refilled
+        if t['side'] == 'sell' and t.get('pnl', 0) > 0:
+            T['gain'] = T.get('gain', 0.0) + t['pnl']
+            if t['engine'] == 'channel': H['cash'] -= t['pnl']; T['cash'] += t['pnl']
     # trend engine
     if not a150:
         if T['units'] > 0: T['pending'] = {'side': 'sell', 'why': 'below 150-day average'}
     elif a21 and T['parts'] < (6 if c / S150[i] - 1 >= STRONG else 4) and (T['parts'] == 0 or day - T['last_buy_day'] >= GAP):
-        T['pending'] = {'side': 'buy', 'amount': PART, 'why': 'uptrend part %d' % (T['parts'] + 1)}; T['last_buy_day'] = day
+        T['pending'] = {'side': 'buy', 'amount': PART + T.get('gain', 0.0) / 7, 'why': 'uptrend part %d' % (T['parts'] + 1)}; T['last_buy_day'] = day
     # channel engine
     if coin not in CHANNEL_COINS:
         st['last_day'] = day; return
