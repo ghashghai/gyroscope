@@ -46,8 +46,9 @@ details.sec>summary::after{content:'＋';color:var(--mut)}details.sec[open]>summ
 <div id="hero"><canvas id="gl"></canvas><canvas id="fx"></canvas><div class="st"><span id="hs">آرامش</span><span>بکش و بچرخان</span></div></div>
 <div id="siren"></div>
 <div class="rise" id="rise"></div>
-<a href="sim.html?v=58" style="display:block;text-align:center;font-size:17px;font-weight:700;background:#1a2a44;border:2px solid var(--gold);border-radius:14px;padding:12px;margin:10px 0;text-decoration:none">مانور: نمودار را بالا و پایین ببر ←</a>
+<a href="sim.html?v=59" style="display:block;text-align:center;font-size:17px;font-weight:700;background:#1a2a44;border:2px solid var(--gold);border-radius:14px;padding:12px;margin:10px 0;text-decoration:none">مانور: نمودار را بالا و پایین ببر ←</a>
 <div class="card" id="c1"><h2>الان کجاییم؟</h2><div class="mut">…</div></div>
+<div class="card" id="c3"><h2>سیستم عصبی (حس‌گرها)</h2><div class="mut">…</div></div>
 <details class="sec" open><summary><span>۲ · حساب (پول فرضی) <span class="pri">مهم</span></span></summary>
 <div class="card" id="c4"><h2>حسابداری سهم‌ها</h2><div class="mut">…</div></div></details>
 <details class="sec"><summary><span>۳ · نمودار و مرزها</span></summary>
@@ -58,7 +59,7 @@ details.sec>summary::after{content:'＋';color:var(--mut)}details.sec[open]>summ
 <div class="card" style="text-align:center"><a href="sim.html" style="font-size:16px;font-weight:700">مانور: قیمت را خودت بکش ←</a></div></details>
 <div class="mut" style="margin:18px 0">برنامه فقط هشدار می‌دهد؛ اهرم و شورت ندارد. همهٔ عددها از داده‌ی واقعی خوانده می‌شوند. <a href="full.html">صفحهٔ کامل قبلی (رادار، دفتر، همه‌ی کارت‌ها)</a></div>
 </div>
-<script src="scene.js?v=35"></script>
+<script src="scene.js?v=36"></script>
 <script src="siren.js?v=36"></script>
 <script>
 'use strict';
@@ -164,6 +165,20 @@ const RG = {
   attempt: ['تلاش برای برگشت', 'am', 'هنوز زیر میانگین ۱۵۰ روزه، ولی بالای ۲۱ روزه.', 'برنامه: صبر. قسمتی وارد نمی‌شود تا بالای ۱۵۰ بسته شود.'],
   down: ['ریزشی', 'dn', 'قیمت زیر میانگین ۱۵۰ و ۲۱ روزه است.', 'برنامه: صبر. هیچ قسمتی وارد نمی‌شود؛ پول در هسته (USDT) می‌ماند.']
 };
+// سیستم عصبی: فقط حس‌گرهایی که در آزمون تاریخی چیزی دربارهٔ افت ۳۰ روز بعد می‌دانستند (نوسان، سهم لانگ‌ها). لیکویید و فاندینگ ماندند «ناشنوا».
+function nerve(S, lsrJ) {
+  const c = S.c, n = c.length, r = c.map((x, i) => (i ? Math.log(x / c[i - 1]) : 0)), vs = [];
+  for (let i = 30; i < n; i++) { let m = 0; for (let j = i - 29; j <= i; j++) m += r[j]; m /= 30; let v = 0; for (let j = i - 29; j <= i; j++) v += (r[j] - m) ** 2; vs.push(Math.sqrt(v / 29)); }
+  const pct = (arr, x) => arr.filter((y) => y < x).length / arr.length, vol = pct(vs.slice(0, -1), vs[vs.length - 1]);
+  let lsr = null, lsrP = null; try { const s = lsrJ.data.find((x) => String(x.symbol).startsWith('BTC')).history; lsr = s[s.length - 1].l; lsrP = pct(s.slice(0, -1).map((x) => x.l), lsr); } catch (e) { }
+  const parts = [vol].concat(lsrP == null ? [] : [lsrP]), danger = parts.reduce((a, b) => a + b, 0) / parts.length;
+  const lab = danger >= 0.6 ? ['افت‌خیز', 'dn'] : danger >= 0.45 ? ['کمی تنش', 'am'] : danger <= 0.3 ? ['آرام', 'up'] : ['عادی', 'mut'];
+  const bar = (nm, p, why) => '<div style="margin:6px 0"><div style="display:flex;justify-content:space-between;font-size:13px"><span>' + nm + '</span><b>' + fa(Math.round(p * 100)) + '٪</b></div><div style="height:8px;background:#0b1220;border-radius:6px;overflow:hidden"><div style="width:' + Math.round(p * 100) + '%;height:100%;background:' + (p >= 0.8 ? '#ff5a4d' : p >= 0.6 ? '#c9b84a' : '#2f9e6a') + '"></div></div><div class="mut" style="font-size:11.5px">' + why + '</div></div>';
+  document.getElementById('c3').innerHTML = '<h2>سیستم عصبی · الان: <span class="' + lab[1] + '">' + lab[0] + '</span></h2>' +
+    bar('نوسان ۳۰ روزهٔ بیت‌کوین', vol, 'از ' + fa(Math.round(vol * 100)) + '٪ روزهای تاریخ بیشتر است') +
+    (lsrP == null ? '' : bar('سهم لانگ‌ها (فشار خریداران)', lsrP, fa(lsr.toFixed(0)) + '٪ از معامله‌گران لانگ‌اند؛ از ' + fa(Math.round(lsrP * 100)) + '٪ روزهای تاریخ بیشتر')) +
+    '<div class="mut" style="margin-top:6px;font-size:12.5px">در آزمون ۶ سال: وقتی میانگین این دو ≥۶۰٪ بود، در ۳۰ روز بعد ۴۸٪ بار (بیت‌کوین) و ۶۲٪ بار (اتریوم) افتی ≥۱۰٪ آمد؛ وقتی ≤۳۰٪ بود ۲۲٪ و ۳۳٪ (روز عادی ۳۵٪ و ۴۸٪). یعنی نشانهٔ <b>افت‌خیز بودن</b> است، نه پیش‌بینی روز و ساعت.<br><b>ناشنوا:</b> لیکویید، فاندینگ و تغییر OI در آزمون هیچ اطلاعاتی دربارهٔ آینده نداشتند. <a href="study.html">گزارش کامل ←</a></div>';
+}
 function card1(R, price) {
   const el = document.getElementById('c1'), cur = R.current || {}, b = cur.BTC; if (!b) { el.innerHTML = '<h2>الان کجاییم؟</h2><div class="mut">داده نیست.</div>'; return; }
   const g = RG[b.regime];
@@ -304,7 +319,7 @@ async function loadAll() {
     try { const L = await livePrices(); if (L && L.BTC) { p = L.BTC; pt = L.src; LIVEBTC = L.BTC; } } catch (e) { }
     const age = h1 && h1.fetched ? (Date.now() / 1000 - h1.fetched) / 3600 : NaN;
     document.getElementById('stamp').innerHTML = 'قیمت: ' + pt + (isFinite(age) ? ' · داده ' + fa(Math.floor(age)) + ' ساعت پیش گرفته شد' + (age > 6 ? ' <span class="warn">(قدیمی)</span>' : '') : '');
-    card1(rg, p); card2(S, p); card4(chj);
+    card1(rg, p); card2(S, p); card4(chj); try { nerve(S, await getJSON('./lsr.json' + Q())); } catch (e) { document.getElementById('c3').innerHTML = '<h2>سیستم عصبی</h2><div class="mut">داده‌ی حس‌گرها نیامد.</div>'; }
     { const td = Math.floor(oh.fetched / 86400), all = {}; for (const k of ['BTC', 'ETH', 'BNB', 'SUI']) { try { const s = buildSeries(k, oh, price, td); if (s && s.c.length > 200) all[k] = s; } catch (e) { } } C5 = { S: all, B: chj }; render5(); renderGrid(); card6(); window.addEventListener('resize', render5); }
     const upd = (h) => { LASTH1 = h; LASTS = S; const r = sirenAll(S, h); window.Siren && Siren.update(r); showRise(r.up); showStale(r.stale); };
     upd(h1);
