@@ -154,3 +154,6 @@ pond.js: fixed canvas water under translucent cards, ripples on tap and on each 
 
 ## 2026-11-29 one-screen redesign
 index.html: hero+pulse+8 live buttons (#btns) on one screen; cards moved into bottom sheet #sheet on tap (groups g1..g6 live in hidden #store, ids unchanged so loadAll still fills them). pond.js is now a flowing river (ridged-noise texture layers, tinted by siren, ripples on tap/price beat). Button badges read first bold text of each card.
+
+## 2026-11-29 evening: M5 live + jars + live buttons
+book.py RV=3: 5 parts per arm (all trend, channel removed), n = 5 + floor(max(0, net realized trend pnl)/PART) up to 9; caps base n-2 / strong n; at n=9 with arm flat surplus cash above 9*PART moves to core (st.moved, CORE_EFF). Siren link kept (red exit+lock 30d, green no wait). Old profit/7 rule replaced by growth in n. Ledger reset (no trades existed). index: #btns show live badges (liveBtns: BTC price, nerve word, live total, distance to SMA150, trade count), jars UI in wallet (touch/drag shows amount; filled=in trade, empty=cash, dashed=locked slot), nerve card rewritten simply with liquidation explainer, river speed/colour by state (red/green/warn amber/calm). Not ported to live: loaded magazine (خشاب).

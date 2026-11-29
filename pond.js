@@ -12,8 +12,9 @@
     const u = x / N * 4, v = y / N * 4; let n = vn(u, v, 4) * .6 + vn(u * 2, v * 2, 8) * .3 + vn(u * 4, v * 4, 16) * .1, r = 1 - Math.abs(2 * n - 1); r = Math.pow(r, 6);
     const k = (y * N + x) * 4; im.data[k] = im.data[k + 1] = im.data[k + 2] = 255; im.data[k + 3] = Math.min(255, r * 300);
   } tc.putImageData(im, 0, 0);
-  const col = () => (window.__red ? [255, 110, 100] : window.__up ? [110, 240, 175] : [120, 190, 255]);
-  const base = () => (window.__red ? ['#3a1210', '#6b2420'] : window.__up ? ['#0a3a28', '#17775a'] : ['#082a46', '#12527a']);
+  const col = () => (window.__red ? [255, 120, 105] : window.__up ? [120, 235, 180] : window.__warn ? [255, 200, 120] : [130, 195, 235]);
+  const spd = () => (window.__red ? 1.7 : window.__up ? 1.15 : window.__warn ? .95 : .6);
+  const base = () => (window.__red ? ['#2e1414', '#5a2622'] : window.__up ? ['#0a3326', '#17695a'] : window.__warn ? ['#1d2a3a', '#4a5a66'] : ['#082a46', '#12527a']);
   const add = (x, y, a) => { if (rip.length < 12) rip.push({ x: x / 2.5, y: y / 2.5, r: 0, a: a || 1 }); };
   addEventListener('pointerdown', (e) => add(e.clientX, e.clientY, 1), { passive: true });
   addEventListener('pointermove', (e) => { if (e.buttons || e.pointerType === 'touch') if (Math.random() < .1) add(e.clientX, e.clientY, .45); }, { passive: true });
@@ -26,7 +27,7 @@
     cx.globalAlpha = 1;
   };
   const frame = (ts) => {
-    requestAnimationFrame(frame); if (document.hidden || ts - last < 33) return; last = ts; t += 1; try { draw(); } catch (e) { }
+    requestAnimationFrame(frame); if (document.hidden || ts - last < 33) return; last = ts; t += spd(); try { draw(); } catch (e) { }
   };
   const draw = () => {
     const [r, g, b] = col(), bs = base();

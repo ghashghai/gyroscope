@@ -17,19 +17,19 @@ ENGAGED = value of coins held at the last closed price. FREE = all cash (core + 
 import json, os, sys, time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from regime import series, sma, load, iso, DAY, ROOT
-FEE, W, RV = 0.002, 0.07, 2
+FEE, W, RV = 0.002, 0.07, 3
 RED, LOCK = 0.15, 30   # siren link: 7-day move of 15%; after a red exit stay out until green or 30 days
 GAP, STRONG = 2, 0.10   # aggressive trend: one part every 2 days; 2 extra 'strong' parts when the close is >= 10% above the 150-day average
 COINS = ['BTC', 'ETH', 'BNB', 'SUI']
-CHANNEL_COINS = ('BTC', 'SUI')   # ETH and BNB channel removed 2026-11-27 (tested median 0.83/0.84 per year): their channel part stays idle cash
+CHANNEL_COINS = ()   # M5 (2026-11-29): channel removed;    # ETH and BNB channel removed 2026-11-27 (tested median 0.83/0.84 per year): their channel part stays idle cash
 CAPITAL = 1000.0
 CORE = CAPITAL / 3
 BUCKET = CAPITAL * 2 / 3 / 4
-PART = BUCKET / 7
+PART = BUCKET / 5   # M5: 5 parts per arm; realized profit adds parts up to 9; surplus beyond 9 goes to the core
 
 def new_coin():
-    return {'trend': {'cash': 6 * PART, 'units': 0.0, 'parts': 0, 'last_buy_day': -99, 'pending': None},
-            'chan': {'cash': PART, 'units': 0.0, 'L': None, 'U': None, 'active': False, 'pending': None}, 'reserve': 0.0, 'last_day': None}
+    return {'n': 5, 'moved': 0.0, 'trend': {'cash': 5 * PART, 'units': 0.0, 'parts': 0, 'last_buy_day': -99, 'pending': None, 'real': 0.0},
+            'chan': {'cash': 0.0, 'units': 0.0, 'L': None, 'U': None, 'active': False, 'pending': None}, 'reserve': 0.0, 'last_day': None}
 
 def fill(pool, c, trades, coin, eng, day):
     p = pool['pending']
@@ -54,24 +54,26 @@ def step(st, coin, i, D, C, S21, S150, trades):
     T, H = st['trend'], st['chan']
     n0 = len(trades)
     fill(T, c, trades, coin, 'trend', day); fill(H, c, trades, coin, 'channel', day)
-    for t in trades[n0:]:   # PROFIT RULE (2026-11-29): any profit from any operation goes to the arm's trading power (bigger parts), losses are not refilled
-        if t['side'] == 'sell' and t.get('pnl', 0) > 0:
-            T['gain'] = T.get('gain', 0.0) + t['pnl']
-            if t['engine'] == 'channel': H['cash'] -= t['pnl']; T['cash'] += t['pnl']
+    for t in trades[n0:]:   # M5: net realized trend profit/loss decides how many parts the arm has (5 + profit/PART, max 9)
+        if t['side'] == 'sell' and t['engine'] == 'trend': T['real'] = T.get('real', 0.0) + t['pnl']
+    st['n'] = min(9, 5 + int(max(0.0, T.get('real', 0.0)) // PART)); n = st['n']
+    if n == 9 and T['units'] == 0 and T['parts'] == 0 and not T['pending']:   # arm is full: surplus goes to the core
+        ex = T['cash'] - 9 * PART
+        if ex > 0.01: st['moved'] += ex; T['cash'] -= ex
     # SIREN LINK (user 2026-11-29): red (7-day drop >= 15%) -> sell all and stay out; green (7-day rise >= 15% while above the 150-day average) -> back to aggressive at once.
     r7 = c / C[i - 7] - 1 if i >= 7 else 0.0
     if r7 <= -RED and T['units'] > 0:
         T['pending'] = {'side': 'sell', 'why': 'red siren: 7-day drop %.0f%%' % (r7 * 100)}; T['lockday'] = day
     elif T.get('lockday') is not None and (r7 >= RED or day - T['lockday'] > LOCK): T['lockday'] = None
     locked = T.get('lockday') is not None
-    if r7 >= RED and a150 and T['units'] > 0 and T['parts'] < (6 if c / S150[i] - 1 >= STRONG else 4):
+    if r7 >= RED and a150 and T['units'] > 0 and T['parts'] < (n if c / S150[i] - 1 >= STRONG else n - 2):
         T['last_buy_day'] = -99   # green: no waiting between parts
     # trend engine
     if locked: pass
     elif not a150:
         if T['units'] > 0: T['pending'] = {'side': 'sell', 'why': 'below 150-day average'}
-    elif a21 and T['parts'] < (6 if c / S150[i] - 1 >= STRONG else 4) and (T['parts'] == 0 or day - T['last_buy_day'] >= GAP):
-        T['pending'] = {'side': 'buy', 'amount': PART + T.get('gain', 0.0) / 7, 'why': 'uptrend part %d' % (T['parts'] + 1)}; T['last_buy_day'] = day
+    elif a21 and T['parts'] < (n if c / S150[i] - 1 >= STRONG else n - 2) and (T['parts'] == 0 or day - T['last_buy_day'] >= GAP):
+        T['pending'] = {'side': 'buy', 'amount': PART, 'why': 'uptrend part %d' % (T['parts'] + 1)}; T['last_buy_day'] = day
     # channel engine
     if coin not in CHANNEL_COINS:
         st['last_day'] = day; return
@@ -117,16 +119,16 @@ def main():
         te, he = T['units'] * c, H['units'] * c
         free = T['cash'] + H['cash'] + st['reserve']; eng = te + he
         rows.append({'coin': sym, 'close': float('%.6g' % c), 'engaged': round(eng, 2), 'free': round(free, 2), 'total': round(eng + free, 2),
-                     'trend_parts': T['parts'], 'trend_value': round(te, 2), 'trend_pending': (T['pending'] or {}).get('side'),
+                     'trend_parts': T['parts'], 'arm_n': st['n'], 'moved': round(st['moved'], 2), 'trend_value': round(te, 2), 'trend_pending': (T['pending'] or {}).get('side'),
                      'chan_state': 'none' if sym not in CHANNEL_COINS else ('in' if H['units'] > 0 else ('on' if H['active'] else 'off')), 'chan_value': round(he + H['cash'], 2),
                      'chan_L': float('%.6g' % H['L']) if H['L'] else None, 'chan_U': float('%.6g' % H['U']) if H['U'] else None, 'chan_pending': (H['pending'] or {}).get('side'),
                      'reserve': round(st['reserve'], 2), 'units': float('%.8g' % (T['units'] + H['units'])), 'cost': round(T.get('cost', 0.0) + H.get('cost', 0.0), 2),
                      'realized': round(sum(t.get('pnl', 0.0) for t in trades if t['coin'] == sym), 2), 'last_day': iso(D[-1]), 'sma150': float('%.6g' % S150[-1])})
         tot_e += eng; tot_f += free
-    total = tot_e + tot_f + CORE
-    assert abs(total - sum(r['total'] for r in rows) - CORE) < 0.03, 'accounting does not add up'
-    out = {'rv': RV, 'start_day': start, 'start': iso(start), 'capital': CAPITAL, 'core': round(CORE, 2),
-           'total': round(total, 2), 'engaged': round(tot_e, 2), 'free': round(tot_f + CORE, 2), 'pnl_pct': round(total / CAPITAL - 1, 5),
+    CORE_EFF = CORE + sum(coins[s_]['moved'] for s_ in data); total = tot_e + tot_f + CORE_EFF
+    assert abs(total - sum(r['total'] for r in rows) - CORE_EFF) < 0.03, 'accounting does not add up'
+    out = {'rv': RV, 'start_day': start, 'start': iso(start), 'capital': CAPITAL, 'core': round(CORE_EFF, 2),
+           'total': round(total, 2), 'engaged': round(tot_e, 2), 'free': round(tot_f + CORE_EFF, 2), 'pnl_pct': round(total / CAPITAL - 1, 5),
            'coins': rows, 'trades': trades[-60:], 'n_trades': len(trades), 'trades_by_engine': {e: sum(1 for t in trades if t['engine'] == e) for e in ('trend', 'channel')},
            'note': 'Paper account of a hypothetical 1000, started on the day shown; nothing before start is replayed. Marked at the last closed daily price. Tested rules, not a forecast.',
            '_state': coins, 'trades_all_count': len(trades)}
@@ -137,7 +139,7 @@ def main():
     body = json.dumps(out, separators=(',', ':'))
     if body != prev:
         out['updated'] = int(time.time()); json.dump(out, open(os.path.join(ROOT, 'book.json'), 'w'), separators=(',', ':'))
-    print('book total %.2f engaged %.2f free %.2f trades %d' % (total, tot_e, tot_f + CORE, len(trades)))
+    print('book total %.2f engaged %.2f free %.2f trades %d' % (total, tot_e, tot_f + CORE_EFF, len(trades)))
 
 if __name__ == '__main__':
     main()
