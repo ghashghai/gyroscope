@@ -148,3 +148,6 @@ Red (7d drop>=15%) sells trend+channel and locks buying until green or 30 days; 
 
 ## 2026-11-29 maneuver + live pulse
 sim.html step(): siren link (red 7d drop>=15% sells all, locks until green or 30 days; green drops the 2-day wait). index.html: #pulse strip - ECG line beats on each real price poll (every 10 s), goes flat grey if no price for 45 s, 4 coin chips flash up/down, "last beat N s ago". sim link ?v=60.
+
+## 2026-11-29 pond + siren label
+pond.js: fixed canvas water under translucent cards, ripples on tap and on each live price beat, colour by siren state (index+sim). sim: siren shown is for the SELECTED day (pink line); mini bar shows day label + chip "end of path" (tap to jump) so drawing a rise no longer looks like a contradiction. Fixed 435px overflow (dmode select).
