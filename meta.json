@@ -1,47 +1,47 @@
 {
- "fetched": 1796160544,
+ "fetched": 1796171203,
  "status": {
   "liquidation-history": {
-   "BNBUSDT_PERP.A": 1512,
-   "BTCUSDT_PERP.A": 1509,
-   "ETHUSDT_PERP.A": 1509,
-   "SUIUSDT_PERP.A": 1309
+   "BNBUSDT_PERP.A": 1513,
+   "BTCUSDT_PERP.A": 1510,
+   "ETHUSDT_PERP.A": 1510,
+   "SUIUSDT_PERP.A": 1310
   },
   "open-interest-history": {
-   "BNBUSDT_PERP.A": 1509,
-   "BTCUSDT_PERP.A": 1509,
-   "ETHUSDT_PERP.A": 1509,
-   "SUIUSDT_PERP.A": 1309
+   "BNBUSDT_PERP.A": 1510,
+   "BTCUSDT_PERP.A": 1510,
+   "ETHUSDT_PERP.A": 1510,
+   "SUIUSDT_PERP.A": 1310
   },
   "funding-rate-history": {
-   "BNBUSDT_PERP.A": 2487,
-   "BTCUSDT_PERP.A": 2507,
-   "ETHUSDT_PERP.A": 2507,
-   "SUIUSDT_PERP.A": 1309
+   "BNBUSDT_PERP.A": 2488,
+   "BTCUSDT_PERP.A": 2508,
+   "ETHUSDT_PERP.A": 2508,
+   "SUIUSDT_PERP.A": 1310
   },
   "long-short-ratio-history": {
-   "BNBUSDT_PERP.A": 2367,
-   "BTCUSDT_PERP.A": 2368,
-   "ETHUSDT_PERP.A": 2368,
-   "SUIUSDT_PERP.A": 1308
-  },
-  "ohlcv-history": {
-   "BNBUSDT_PERP.A": 2487,
-   "BTCUSDT_PERP.A": 2638,
-   "ETHUSDT_PERP.A": 2539,
+   "BNBUSDT_PERP.A": 2368,
+   "BTCUSDT_PERP.A": 2369,
+   "ETHUSDT_PERP.A": 2369,
    "SUIUSDT_PERP.A": 1309
   },
+  "ohlcv-history": {
+   "BNBUSDT_PERP.A": 2488,
+   "BTCUSDT_PERP.A": 2639,
+   "ETHUSDT_PERP.A": 2540,
+   "SUIUSDT_PERP.A": 1310
+  },
   "ohlcv1h.json": {
-   "BNBUSDT_PERP.A": 2084,
-   "BTCUSDT_PERP.A": 2084,
-   "ETHUSDT_PERP.A": 2084,
-   "SUIUSDT_PERP.A": 2084
+   "BNBUSDT_PERP.A": 2087,
+   "BTCUSDT_PERP.A": 2087,
+   "ETHUSDT_PERP.A": 2087,
+   "SUIUSDT_PERP.A": 2087
   },
   "liq1h.json": {
-   "BNBUSDT_PERP.A": 1690,
-   "BTCUSDT_PERP.A": 1777,
-   "ETHUSDT_PERP.A": 1766,
-   "SUIUSDT_PERP.A": 1915
+   "BNBUSDT_PERP.A": 1693,
+   "BTCUSDT_PERP.A": 1780,
+   "ETHUSDT_PERP.A": 1769,
+   "SUIUSDT_PERP.A": 1918
   },
   "onchain": "11 cols: AdrActCnt,AdrBalCnt,CapMVRVCur,CapMrktCurUSD,FlowInExNtv,FlowInExUSD,FlowOutExNtv,FlowOutExUSD,SplyCur,SplyExpFut10yr,TxCnt",
   "btc_all_cols": "time,AdrActCnt,AdrBalCnt,AssetCompletionTime,AssetEODCompletionTime,BlkCnt,CapMVRVCur,CapMrktCurUSD,CapMrktEstUSD,FeeTotNtv,FlowInExNtv,FlowInExUSD,FlowOutExNtv,FlowOutExUSD,HashRate,IssTotNtv,IssTotUSD,PriceBTC,PriceUSD,ROI1yr,ROI30d,ReferenceRate,ReferenceRateETH,ReferenceRateEUR,ReferenceRateUSD,SplyCur,SplyExNtv,SplyExUSD,SplyExpFut10yr,TxCnt,TxTfrCnt,volume_reported_spot_usd_1d",
