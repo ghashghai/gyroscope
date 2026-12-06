@@ -160,3 +160,6 @@ book.py RV=3: 5 parts per arm (all trend, channel removed), n = 5 + floor(max(0,
 
 ## 2026-11-29 night review
 livePrices(): 6 parallel sources (Binance, Bybit, OKX, CryptoCompare, CoinGecko, Coinbase), first success wins, source name shown. #sum one-line summary under the title. EDU paragraph at top of every sheet. gyro.html + button g7: GYRO token roadmap (nothing issued, testnet first, legal check). Open: Coinalyze key still plain text in liq.yml in a PUBLIC repo (gh secret set blocked by proxy 403: user must rotate key and add secret COINALYZE_KEY by hand).
+
+## 2026-12-06 user words saved (predictions.json)
+BTC crashed 58.9k (12-02) -> low 40.8k (12-05) (ohlcv). Live book had 0 trades (cash). User ladder: buy at 42, sell 57, lower rungs, tunnel trading (32->38). Tunnel test: median 1 trip/yr. Not in live account yet. Principle: stress-test where no stats exist.
