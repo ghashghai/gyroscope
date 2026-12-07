@@ -1,11 +1,11 @@
 {
- "fetched": 1796604119,
+ "fetched": 1796611183,
  "status": {
   "liquidation-history": {
    "BNBUSDT_PERP.A": 1518,
    "BTCUSDT_PERP.A": 1515,
    "ETHUSDT_PERP.A": 1515,
-   "SUIUSDT_PERP.A": 1314
+   "SUIUSDT_PERP.A": 1315
   },
   "open-interest-history": {
    "BNBUSDT_PERP.A": 1515,
@@ -32,22 +32,22 @@
    "SUIUSDT_PERP.A": 1315
   },
   "ohlcv1h.json": {
-   "BNBUSDT_PERP.A": 2207,
-   "BTCUSDT_PERP.A": 2207,
-   "ETHUSDT_PERP.A": 2207,
-   "SUIUSDT_PERP.A": 2207
+   "BNBUSDT_PERP.A": 2209,
+   "BTCUSDT_PERP.A": 2209,
+   "ETHUSDT_PERP.A": 2209,
+   "SUIUSDT_PERP.A": 2209
   },
   "liq1h.json": {
-   "BNBUSDT_PERP.A": 1808,
-   "BTCUSDT_PERP.A": 1900,
-   "ETHUSDT_PERP.A": 1889,
-   "SUIUSDT_PERP.A": 2027
+   "BNBUSDT_PERP.A": 1810,
+   "BTCUSDT_PERP.A": 1902,
+   "ETHUSDT_PERP.A": 1891,
+   "SUIUSDT_PERP.A": 2029
   },
   "onchain": "11 cols: AdrActCnt,AdrBalCnt,CapMVRVCur,CapMrktCurUSD,FlowInExNtv,FlowInExUSD,FlowOutExNtv,FlowOutExUSD,SplyCur,SplyExpFut10yr,TxCnt",
   "btc_all_cols": "time,AdrActCnt,AdrBalCnt,AssetCompletionTime,AssetEODCompletionTime,BlkCnt,CapMVRVCur,CapMrktCurUSD,CapMrktEstUSD,FeeTotNtv,FlowInExNtv,FlowInExUSD,FlowOutExNtv,FlowOutExUSD,HashRate,IssTotNtv,IssTotUSD,PriceBTC,PriceUSD,ROI1yr,ROI30d,ReferenceRate,ReferenceRateETH,ReferenceRateEUR,ReferenceRateUSD,SplyCur,SplyExNtv,SplyExUSD,SplyExpFut10yr,TxCnt,TxTfrCnt,volume_reported_spot_usd_1d",
   "price": "5789 rows, 2010-07-18 .. 2026-05-23, volcol=volume_reported_spot_usd_1d",
   "usdt_eth": "3099 rows, cols: AdrActCnt,SplyCur,TxCnt | all: time,AdrActCnt,AdrBalCnt,AssetCompletionTime,AssetEODCompletionTime,CapMVRVCur,CapMrktCurUSD,IssTotNtv,IssTotUSD,PriceBTC,PriceUSD,ROI1yr,ROI30d,SplyCur,TxCnt,TxTfrCnt,volume_reported_spot_usd_1d",
   "usdt_trx": "2595 rows, cols: AdrActCnt,SplyCur,TxCnt | all: time,AdrActCnt,AdrBalCnt,AssetCompletionTime,AssetEODCompletionTime,CapMVRVCur,CapMrktCurUSD,IssTotNtv,IssTotUSD,PriceBTC,PriceUSD,ROI1yr,ROI30d,SplyCur,TxCnt,TxTfrCnt",
-  "usdt_supply": "3295 rows, last 2026-12-06 = 171.8B"
+  "usdt_supply": "3296 rows, last 2026-12-07 = 171.8B"
  }
 }
