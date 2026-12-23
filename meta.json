@@ -1,5 +1,5 @@
 {
- "fetched": 1797994637,
+ "fetched": 1797996376,
  "status": {
   "liquidation-history": {
    "BNBUSDT_PERP.A": 1534,
@@ -32,15 +32,15 @@
    "SUIUSDT_PERP.A": 1331
   },
   "ohlcv1h.json": {
-   "BNBUSDT_PERP.A": 2593,
-   "BTCUSDT_PERP.A": 2593,
-   "ETHUSDT_PERP.A": 2593,
-   "SUIUSDT_PERP.A": 2593
+   "BNBUSDT_PERP.A": 2594,
+   "BTCUSDT_PERP.A": 2594,
+   "ETHUSDT_PERP.A": 2594,
+   "SUIUSDT_PERP.A": 2594
   },
   "liq1h.json": {
-   "BNBUSDT_PERP.A": 2135,
-   "BTCUSDT_PERP.A": 2286,
-   "ETHUSDT_PERP.A": 2274,
+   "BNBUSDT_PERP.A": 2136,
+   "BTCUSDT_PERP.A": 2287,
+   "ETHUSDT_PERP.A": 2275,
    "SUIUSDT_PERP.A": 2356
   },
   "onchain": "11 cols: AdrActCnt,AdrBalCnt,CapMVRVCur,CapMrktCurUSD,FlowInExNtv,FlowInExUSD,FlowOutExNtv,FlowOutExUSD,SplyCur,SplyExpFut10yr,TxCnt",
