@@ -1,11 +1,11 @@
 {
- "fetched": 1798161992,
+ "fetched": 1798169118,
  "status": {
   "liquidation-history": {
    "BNBUSDT_PERP.A": 1535,
    "BTCUSDT_PERP.A": 1533,
    "ETHUSDT_PERP.A": 1533,
-   "SUIUSDT_PERP.A": 1332
+   "SUIUSDT_PERP.A": 1333
   },
   "open-interest-history": {
    "BNBUSDT_PERP.A": 1533,
@@ -32,22 +32,20 @@
    "SUIUSDT_PERP.A": 1333
   },
   "ohlcv1h.json": {
-   "BNBUSDT_PERP.A": 2640,
-   "BTCUSDT_PERP.A": 2640,
-   "ETHUSDT_PERP.A": 2640,
-   "SUIUSDT_PERP.A": 2640
+   "BNBUSDT_PERP.A": 2642,
+   "BTCUSDT_PERP.A": 2642,
+   "ETHUSDT_PERP.A": 2642,
+   "SUIUSDT_PERP.A": 2642
   },
   "liq1h.json": {
    "BNBUSDT_PERP.A": 2167,
-   "BTCUSDT_PERP.A": 2333,
-   "ETHUSDT_PERP.A": 2321,
-   "SUIUSDT_PERP.A": 2392
+   "BTCUSDT_PERP.A": 2335,
+   "ETHUSDT_PERP.A": 2323,
+   "SUIUSDT_PERP.A": 2393
   },
-  "onchain": "11 cols: AdrActCnt,AdrBalCnt,CapMVRVCur,CapMrktCurUSD,FlowInExNtv,FlowInExUSD,FlowOutExNtv,FlowOutExUSD,SplyCur,SplyExpFut10yr,TxCnt",
-  "btc_all_cols": "time,AdrActCnt,AdrBalCnt,AssetCompletionTime,AssetEODCompletionTime,BlkCnt,CapMVRVCur,CapMrktCurUSD,CapMrktEstUSD,FeeTotNtv,FlowInExNtv,FlowInExUSD,FlowOutExNtv,FlowOutExUSD,HashRate,IssTotNtv,IssTotUSD,PriceBTC,PriceUSD,ROI1yr,ROI30d,ReferenceRate,ReferenceRateETH,ReferenceRateEUR,ReferenceRateUSD,SplyCur,SplyExNtv,SplyExUSD,SplyExpFut10yr,TxCnt,TxTfrCnt,volume_reported_spot_usd_1d",
-  "price": "5789 rows, 2010-07-18 .. 2026-05-23, volcol=volume_reported_spot_usd_1d",
-  "usdt_eth": "3099 rows, cols: AdrActCnt,SplyCur,TxCnt | all: time,AdrActCnt,AdrBalCnt,AssetCompletionTime,AssetEODCompletionTime,CapMVRVCur,CapMrktCurUSD,IssTotNtv,IssTotUSD,PriceBTC,PriceUSD,ROI1yr,ROI30d,SplyCur,TxCnt,TxTfrCnt,volume_reported_spot_usd_1d",
-  "usdt_trx": "2595 rows, cols: AdrActCnt,SplyCur,TxCnt | all: time,AdrActCnt,AdrBalCnt,AssetCompletionTime,AssetEODCompletionTime,CapMVRVCur,CapMrktCurUSD,IssTotNtv,IssTotUSD,PriceBTC,PriceUSD,ROI1yr,ROI30d,SplyCur,TxCnt,TxTfrCnt",
+  "price": "FAILED: HTTP Error 503: Backend.max_conn reached",
+  "usdt_eth": "FAILED: HTTP Error 503: Backend.max_conn reached",
+  "usdt_trx": "FAILED: HTTP Error 503: Backend.max_conn reached",
   "usdt_supply": "3314 rows, last 2026-12-25 = 169.5B"
  }
 }
