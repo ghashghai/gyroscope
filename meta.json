@@ -1,5 +1,5 @@
 {
- "fetched": 1798235916,
+ "fetched": 1798240411,
  "status": {
   "liquidation-history": {
    "BNBUSDT_PERP.A": 1536,
@@ -32,16 +32,16 @@
    "SUIUSDT_PERP.A": 1333
   },
   "ohlcv1h.json": {
-   "BNBUSDT_PERP.A": 2660,
-   "BTCUSDT_PERP.A": 2660,
-   "ETHUSDT_PERP.A": 2660,
-   "SUIUSDT_PERP.A": 2660
+   "BNBUSDT_PERP.A": 2662,
+   "BTCUSDT_PERP.A": 2662,
+   "ETHUSDT_PERP.A": 2662,
+   "SUIUSDT_PERP.A": 2662
   },
   "liq1h.json": {
-   "BNBUSDT_PERP.A": 2181,
-   "BTCUSDT_PERP.A": 2353,
-   "ETHUSDT_PERP.A": 2341,
-   "SUIUSDT_PERP.A": 2407
+   "BNBUSDT_PERP.A": 2182,
+   "BTCUSDT_PERP.A": 2355,
+   "ETHUSDT_PERP.A": 2343,
+   "SUIUSDT_PERP.A": 2409
   },
   "onchain": "11 cols: AdrActCnt,AdrBalCnt,CapMVRVCur,CapMrktCurUSD,FlowInExNtv,FlowInExUSD,FlowOutExNtv,FlowOutExUSD,SplyCur,SplyExpFut10yr,TxCnt",
   "btc_all_cols": "time,AdrActCnt,AdrBalCnt,AssetCompletionTime,AssetEODCompletionTime,BlkCnt,CapMVRVCur,CapMrktCurUSD,CapMrktEstUSD,FeeTotNtv,FlowInExNtv,FlowInExUSD,FlowOutExNtv,FlowOutExUSD,HashRate,IssTotNtv,IssTotUSD,PriceBTC,PriceUSD,ROI1yr,ROI30d,ReferenceRate,ReferenceRateETH,ReferenceRateEUR,ReferenceRateUSD,SplyCur,SplyExNtv,SplyExUSD,SplyExpFut10yr,TxCnt,TxTfrCnt,volume_reported_spot_usd_1d",
