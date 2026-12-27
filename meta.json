@@ -1,8 +1,8 @@
 {
- "fetched": 1798330097,
+ "fetched": 1798332920,
  "status": {
   "liquidation-history": {
-   "BNBUSDT_PERP.A": 1537,
+   "BNBUSDT_PERP.A": 1538,
    "BTCUSDT_PERP.A": 1535,
    "ETHUSDT_PERP.A": 1535,
    "SUIUSDT_PERP.A": 1335
@@ -38,7 +38,7 @@
    "SUIUSDT_PERP.A": 2687
   },
   "liq1h.json": {
-   "BNBUSDT_PERP.A": 2196,
+   "BNBUSDT_PERP.A": 2197,
    "BTCUSDT_PERP.A": 2380,
    "ETHUSDT_PERP.A": 2368,
    "SUIUSDT_PERP.A": 2425
