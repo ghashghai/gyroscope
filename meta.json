@@ -1,46 +1,46 @@
 {
- "fetched": 1798413501,
+ "fetched": 1798420754,
  "status": {
   "liquidation-history": {
    "BNBUSDT_PERP.A": 1538,
-   "BTCUSDT_PERP.A": 1535,
-   "ETHUSDT_PERP.A": 1535,
+   "BTCUSDT_PERP.A": 1536,
+   "ETHUSDT_PERP.A": 1536,
    "SUIUSDT_PERP.A": 1335
   },
   "open-interest-history": {
-   "BNBUSDT_PERP.A": 1535,
-   "BTCUSDT_PERP.A": 1535,
-   "ETHUSDT_PERP.A": 1535,
-   "SUIUSDT_PERP.A": 1335
+   "BNBUSDT_PERP.A": 1536,
+   "BTCUSDT_PERP.A": 1536,
+   "ETHUSDT_PERP.A": 1536,
+   "SUIUSDT_PERP.A": 1336
   },
   "funding-rate-history": {
-   "BNBUSDT_PERP.A": 2513,
-   "BTCUSDT_PERP.A": 2533,
-   "ETHUSDT_PERP.A": 2533,
-   "SUIUSDT_PERP.A": 1335
+   "BNBUSDT_PERP.A": 2514,
+   "BTCUSDT_PERP.A": 2534,
+   "ETHUSDT_PERP.A": 2534,
+   "SUIUSDT_PERP.A": 1336
   },
   "long-short-ratio-history": {
-   "BNBUSDT_PERP.A": 2393,
-   "BTCUSDT_PERP.A": 2394,
-   "ETHUSDT_PERP.A": 2394,
-   "SUIUSDT_PERP.A": 1334
-  },
-  "ohlcv-history": {
-   "BNBUSDT_PERP.A": 2513,
-   "BTCUSDT_PERP.A": 2664,
-   "ETHUSDT_PERP.A": 2565,
+   "BNBUSDT_PERP.A": 2394,
+   "BTCUSDT_PERP.A": 2395,
+   "ETHUSDT_PERP.A": 2395,
    "SUIUSDT_PERP.A": 1335
   },
+  "ohlcv-history": {
+   "BNBUSDT_PERP.A": 2514,
+   "BTCUSDT_PERP.A": 2665,
+   "ETHUSDT_PERP.A": 2566,
+   "SUIUSDT_PERP.A": 1336
+  },
   "ohlcv1h.json": {
-   "BNBUSDT_PERP.A": 2710,
-   "BTCUSDT_PERP.A": 2710,
-   "ETHUSDT_PERP.A": 2710,
-   "SUIUSDT_PERP.A": 2710
+   "BNBUSDT_PERP.A": 2712,
+   "BTCUSDT_PERP.A": 2712,
+   "ETHUSDT_PERP.A": 2712,
+   "SUIUSDT_PERP.A": 2712
   },
   "liq1h.json": {
    "BNBUSDT_PERP.A": 2214,
-   "BTCUSDT_PERP.A": 2403,
-   "ETHUSDT_PERP.A": 2391,
+   "BTCUSDT_PERP.A": 2405,
+   "ETHUSDT_PERP.A": 2393,
    "SUIUSDT_PERP.A": 2446
   },
   "onchain": "11 cols: AdrActCnt,AdrBalCnt,CapMVRVCur,CapMrktCurUSD,FlowInExNtv,FlowInExUSD,FlowOutExNtv,FlowOutExUSD,SplyCur,SplyExpFut10yr,TxCnt",
